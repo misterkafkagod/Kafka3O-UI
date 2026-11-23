@@ -75,6 +75,7 @@ The console should be comfortable for dense technical data, easy to navigate, an
 - **F66** User can make the UI's Kafka changes from the terminal (produce, create or delete a topic, change configuration and partitions, reset offsets) with confirmation and Production reasons
 - **F67** User can operate Kafka Connect connectors and topic backups and restores from the terminal
 - **F68** An administrator can query and export the audit trail and manage accounts, roles and cluster environments from the terminal
+- **F69** User can read a topic's messages with the key, value and headers in front, and choose a starting position only when they ask for it
 
 ## Milestones
 ### M1 — See all my clusters and what topics they hold, from one screen
@@ -466,6 +467,15 @@ M6–M8 preserve existing routes, gateway contracts, exact offsets, bounded read
     - Demo: `kafka3o environments` lists Kafka A and B; `environment set kafka-a production` without a reason is refused and with a reason is canceled at the confirmation (no environment is changed).
   - **P126** F68-B6 · Sessions — Covers: F68-AC6 · Discovery: — · Status: Done
     - Demo: a second CLI sign-in appears in `sessions`; revoking it signs that CLI out on its next command; revoking the current session is refused.
+
+### M23 — Focus the Messages tab on the message content
+- **Status:** In progress
+- **Features:** F69
+- **Phases:**
+  - **P127** F69-B1 · Records lead with key, value and headers — Covers: F69-AC1, F69-AC2 · Discovery: — · Status: Planned
+    - Demo: on Kafka A's `kafka3o-m10-verify` topic, the result list shows each record's key and value text with a small partition · offset · time line; the inspector shows Key, Value and Headers decoded as text, the position as one line, and Base64 shows the raw bytes.
+  - **P128** F69-B2 · Starting position only on request — Covers: F69-AC3 · Discovery: — · Status: Planned
+    - Demo: the Messages tab opens with only "Start from a position" and "Search messages"; checking it shows one compact row (partition, offset or timestamp, Read messages); reading from offset 0 shows those records; unchecking returns to the latest messages.
 
 ## Backlog
 The following items are candidates after M11, not commitments to implement every Redpanda feature. All future writes must use F29/F30 authorization and F31 audit; no candidate silently expands the current bounded reads or changes Kafka connection credentials.
