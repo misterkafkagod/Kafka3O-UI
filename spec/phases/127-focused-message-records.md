@@ -2,7 +2,7 @@
 - **Milestone:** M23
 - **Covers:** F69-AC1, F69-AC2
 - **Discovery:** —
-- **Status:** Planned
+- **Status:** Done
 
 ## Demo
 1. Produce to Kafka A's `kafka3o-m10-verify` a record with key `order-42`, value `{"id":42,"status":"PAID"}` and header `source=checkout`, then open its Messages tab.
@@ -21,3 +21,7 @@
   - Done when: `npx vitest run src/components src/pages` passes, covering the row content, Text/JSON/Base64 for key, value and headers, null/empty values, unavailable offsets and the unchanged link behavior.
 
 ## Review
+- **Demo:** passed on EKS-D (2026-11-23; run by Claude through the forwarded `http://localhost:5173` with headless Microsoft Edge via Playwright 1.64.1, after the user asked for the full flow and deploy). A record with key `order-42`, value `{"id":42,"status":"PAID"}` and headers `source=checkout`, `trace=9f3a2c` was produced to Kafka A's `kafka3o-m10-verify` (partition 0, offset 128). Its row read `order-42 | {"id":42,"status":"PAID"} | p0 · 128 · <time>`; the inspector showed Key `order-42`, the value, Headers (2) with `source` → `checkout`, and Partition 0 · Offset 128 · Timestamp on one line beside the message link; JSON formatted the value; Base64 showed `b3JkZXItNDI=` and `Y2hlY2tvdXQ=`. 14/14 of the demo's P127 checks passed.
+- **Vulnerability scan:** `npm audit` 0 vulnerabilities; no dependency changes.
+- **Regression:** `npm test` 652 passed (5 opt-in skipped); `npm run build` and `tsc --noEmit` pass. Tests that found a value's text anywhere on the page now look inside the inspector, because the row preview repeats it.
+- **Convention check:** two named transforms in their own files (`displayMessageBytes`, `previewMessageBytes`); no new actions or dependencies.
