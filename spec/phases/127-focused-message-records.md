@@ -11,7 +11,7 @@
 4. Choose JSON: the value is formatted. Choose Base64: key, value and header value show the raw base64.
 
 ## Tasks
-- [ ] **T127.1 Decoded key, value and header text** — Covers: F69-AC1, F69-AC2
+- [x] **T127.1 Decoded key, value and header text** — Covers: F69-AC1, F69-AC2
   - Files: src/messages/displayMessageBytes.ts (new), src/messages/displayMessageBytes.test.ts (new), src/messages/previewMessageBytes.ts (new), src/messages/previewMessageBytes.test.ts (new)
   - Do: `displayMessageBytes(base64 | null, "text" | "base64")` returns "(null)", "(empty)", the UTF-8 text or the base64 unchanged (reusing `formatMessageValue`). `previewMessageBytes(base64 | null)` is the text form with whitespace runs collapsed to one space and cut to 160 characters plus "…".
   - Done when: `npx vitest run src/messages` passes, covering null, empty, UTF-8, base64, whitespace and the 160-character cut.
