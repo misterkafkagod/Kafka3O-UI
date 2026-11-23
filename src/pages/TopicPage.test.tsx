@@ -73,7 +73,7 @@ describe("TopicPage", () => {
     expect(await screen.findByText("No matching messages.")).toBeDefined();
     expect(search).toHaveBeenCalledWith(gateway.url, "orders", "needle");
     await user.click(screen.getByRole("button", { name: "Back to message reads" }));
-    expect(screen.getByRole("button", { name: "Read messages" })).toBeDefined();
+    expect(screen.getByRole("checkbox", { name: "Start from a position" })).toBeDefined();
   });
 
   it("offers message links for search matches", async () => {
@@ -271,7 +271,10 @@ describe("TopicPage", () => {
     const user = userEvent.setup();
     renderTopicPage(async () => [gateway], async () => ({ name: "orders", partitions: [], config: [] }), listLatestTopicMessages, "messages");
 
-    await user.clear(await screen.findByRole("spinbutton", { name: "Partition" }));
+    const toggle = await screen.findByRole("checkbox", { name: "Start from a position" });
+    expect(screen.queryByRole("spinbutton", { name: "Partition" })).toBeNull();
+    await user.click(toggle);
+    await user.clear(screen.getByRole("spinbutton", { name: "Partition" }));
     await user.type(screen.getByRole("spinbutton", { name: "Partition" }), "2");
     await user.clear(screen.getByRole("spinbutton", { name: "Offset" }));
     await user.type(screen.getByRole("spinbutton", { name: "Offset" }), "11");
@@ -280,6 +283,10 @@ describe("TopicPage", () => {
     expect(await screen.findByRole("region", { name: "Message results" })).toBeDefined();
     expect(within(screen.getByRole("region", { name: "Selected message" })).getByText("value")).toBeDefined();
     expect(listLatestTopicMessages).toHaveBeenLastCalledWith(gateway.url, "orders", { partition: 2, offset: 11 });
+
+    await user.click(toggle);
+    expect(await screen.findByText("No messages found.")).toBeDefined();
+    expect(screen.queryByRole("spinbutton", { name: "Partition" })).toBeNull();
   });
 
   it("reads messages from a timestamp", async () => {
@@ -292,7 +299,8 @@ describe("TopicPage", () => {
     const user = userEvent.setup();
     renderTopicPage(async () => [gateway], async () => ({ name: "orders", partitions: [], config: [] }), listLatestTopicMessages, "messages");
 
-    await user.click(await screen.findByRole("radio", { name: "Timestamp" }));
+    await user.click(await screen.findByRole("checkbox", { name: "Start from a position" }));
+    await user.selectOptions(screen.getByRole("combobox", { name: "Start from" }), "timestamp");
     await user.clear(screen.getByRole("spinbutton", { name: "Partition" }));
     await user.type(screen.getByRole("spinbutton", { name: "Partition" }), "1");
     await user.clear(screen.getByRole("spinbutton", { name: "Timestamp (Unix milliseconds)" }));
@@ -316,7 +324,8 @@ describe("TopicPage", () => {
     const user = userEvent.setup();
     renderTopicPage(async () => [gateway], async () => ({ name: "orders", partitions: [], config: [] }), listLatestTopicMessages, "messages");
 
-    await user.clear(await screen.findByRole("spinbutton", { name: "Partition" }));
+    await user.click(await screen.findByRole("checkbox", { name: "Start from a position" }));
+    await user.clear(screen.getByRole("spinbutton", { name: "Partition" }));
     await user.type(screen.getByRole("spinbutton", { name: "Partition" }), "9");
     await user.click(screen.getByRole("button", { name: "Read messages" }));
 

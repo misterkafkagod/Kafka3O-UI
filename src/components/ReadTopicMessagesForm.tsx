@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import type { TopicMessagePosition } from "../gateway/types";
 import { topicMessagePositionFromForm, type MessagePositionMode } from "../messages/topicMessagePositionFromForm";
+import styles from "./ReadTopicMessagesForm.module.css";
 
 type ReadTopicMessagesFormProps = {
   onRead: (position: TopicMessagePosition) => void;
@@ -9,6 +10,7 @@ type ReadTopicMessagesFormProps = {
 };
 
 export function ReadTopicMessagesForm({ onRead, onReadLatest }: ReadTopicMessagesFormProps) {
+  const [open, setOpen] = useState(false);
   const [partition, setPartition] = useState("0");
   const [mode, setMode] = useState<MessagePositionMode>("offset");
   const [offset, setOffset] = useState("0");
@@ -20,61 +22,58 @@ export function ReadTopicMessagesForm({ onRead, onReadLatest }: ReadTopicMessage
   }
 
   return (
-    <form onSubmit={submit}>
-      <label>
-        Partition
+    <div className={styles.read}>
+      <label className={styles.toggle}>
         <input
-          type="number"
-          step="1"
-          required
-          value={partition}
-          onChange={(event) => setPartition(event.target.value)}
+          type="checkbox"
+          checked={open}
+          onChange={(event) => {
+            setOpen(event.target.checked);
+            if (!event.target.checked) {
+              onReadLatest();
+            }
+          }}
         />
+        Start from a position
       </label>
-      <fieldset>
-        <legend>Start from</legend>
-        <label>
-          <input
-            type="radio"
-            name="message-position-mode"
-            value="offset"
-            checked={mode === "offset"}
-            onChange={() => setMode("offset")}
-          />
-          Offset
-        </label>
-        <label>
-          <input
-            type="radio"
-            name="message-position-mode"
-            value="timestamp"
-            checked={mode === "timestamp"}
-            onChange={() => setMode("timestamp")}
-          />
-          Timestamp
-        </label>
-      </fieldset>
-      {mode === "offset" ? (
-        <label>
-          Offset
-          <input type="number" step="1" required value={offset} onChange={(event) => setOffset(event.target.value)} />
-        </label>
-      ) : (
-        <label>
-          Timestamp (Unix milliseconds)
-          <input
-            type="number"
-            step="1"
-            required
-            value={timestamp}
-            onChange={(event) => setTimestamp(event.target.value)}
-          />
-        </label>
-      )}
-      <button type="submit">Read messages</button>
-      <button type="button" onClick={onReadLatest}>
-        Latest messages
-      </button>
-    </form>
+      {open ? (
+        <form className={styles.row} aria-label="Message position" onSubmit={submit}>
+          <label>
+            Partition
+            <input type="number" step="1" required value={partition} onChange={(event) => setPartition(event.target.value)} />
+          </label>
+          <label>
+            Start from
+            <select
+              value={mode}
+              onChange={(event) => {
+                const value = event.target.value;
+                if (value === "offset" || value === "timestamp") {
+                  setMode(value);
+                }
+              }}
+            >
+              <option value="offset">Offset</option>
+              <option value="timestamp">Timestamp</option>
+            </select>
+          </label>
+          {mode === "offset" ? (
+            <label>
+              Offset
+              <input type="number" step="1" required value={offset} onChange={(event) => setOffset(event.target.value)} />
+            </label>
+          ) : (
+            <label className={styles.timestamp}>
+              Timestamp (Unix milliseconds)
+              <input type="number" step="1" required value={timestamp} onChange={(event) => setTimestamp(event.target.value)} />
+            </label>
+          )}
+          <button type="submit">Read messages</button>
+          <button type="button" onClick={onReadLatest}>
+            Latest messages
+          </button>
+        </form>
+      ) : null}
+    </div>
   );
 }

@@ -1,0 +1,52 @@
+.read {
+  display: grid;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-weight: 600;
+}
+
+.row {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  margin: 0;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 0.6rem;
+  background: var(--color-surface-subtle);
+}
+
+.row label {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.row input {
+  width: 8rem;
+}
+
+.row .timestamp input {
+  width: 12rem;
+}
+
+.row select {
+  width: auto;
+}
+
+@media (max-width: 40rem) {
+  .row label,
+  .row input,
+  .row .timestamp input,
+  .row button {
+    width: 100%;
+  }
+}

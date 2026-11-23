@@ -477,7 +477,7 @@ describe("App", () => {
         {app()}
       </MemoryRouter>,
     );
-    expect(await screen.findByText("exact")).toBeDefined();
+    expect(within(await screen.findByRole("region", { name: "Verified linked message" })).getByText("exact")).toBeDefined();
     expect(screen.getByRole("region", { name: "Verified linked message" })).toBeDefined();
     expect(list).toHaveBeenLastCalledWith("http://localhost:8081", "orders & audit", {
       partition: 2,
@@ -503,7 +503,7 @@ describe("App", () => {
         .getByText("orders & audit")
         .getAttribute("aria-current"),
     ).toBe("page");
-    expect(await screen.findByText("exact")).toBeDefined();
+    expect(within(await screen.findByRole("region", { name: "Verified linked message" })).getByText("exact")).toBeDefined();
 
     await user.click(screen.getByRole("button", { name: "Go forward" }));
     const forwardSections = await screen.findByRole("navigation", { name: "Cluster sections" });

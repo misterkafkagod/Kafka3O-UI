@@ -43,10 +43,7 @@ export function TopicMessagesPage({ gateway, topicName, listLatestTopicMessages,
       <Link to={`/clusters/${encodeURIComponent(gateway.id)}/topics`}>Back to topics</Link>
       <TopicTabs gateway={gateway} topicName={topicName} />
       <header className={styles.heading}>
-        <div>
-          <h2>{topicName}</h2>
-          <p>Read and inspect messages for this topic.</p>
-        </div>
+        <h2>{topicName}</h2>
         <details className={styles.produce}>
           <summary>Produce message</summary>
           <ProduceTopicMessage key={JSON.stringify([gateway.id, topicName])} gateway={gateway} topicName={topicName} produceTopicMessage={produceTopicMessage} />
@@ -73,19 +70,16 @@ export function TopicMessagesPage({ gateway, topicName, listLatestTopicMessages,
         </>
       ) : (
         <>
-          <div className={styles.mode}>
-            <p>{searching ? "Search recent messages by key or value." : "Read the latest messages or choose a starting position."}</p>
-            <button type="button" onClick={() => setSearching((current) => !current)}>
+          <section aria-label="Message read controls" className={styles.toolbar}>
+            {searching ? null : <ReadTopicMessagesForm onRead={setPosition} onReadLatest={() => setPosition(undefined)} />}
+            <button type="button" className={styles.searchToggle} onClick={() => setSearching((current) => !current)}>
               {searching ? "Back to message reads" : "Search messages"}
             </button>
-          </div>
+          </section>
           {searching ? (
             <SearchTopicMessages gateway={gateway} topicName={topicName} searchTopicMessages={searchTopicMessages} messageLinks={messageLinks} />
           ) : (
             <>
-              <section aria-label="Message read controls" className={styles.readControls}>
-                <ReadTopicMessagesForm onRead={setPosition} onReadLatest={() => setPosition(undefined)} />
-              </section>
               {isError ? (
                 <ErrorWithRetry error={error} gateway={gateway} onRetry={() => void refetch()} />
               ) : messages === undefined ? (
