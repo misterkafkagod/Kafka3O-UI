@@ -41,9 +41,13 @@ describe("MessageWorkspace", () => {
     expect(first.getAttribute("aria-controls")).toBe(inspectorElement.id);
     expect(inspector.getByText("2")).toBeDefined();
     expect(inspector.getByText("8")).toBeDefined();
-    expect(inspector.getByText("b3JkZXItMQ==")).toBeDefined();
+    expect(within(screen.getByRole("region", { name: "Message key" })).getByText("order-1")).toBeDefined();
     expect(inspector.getByText("created")).toBeDefined();
-    expect(inspector.getByText("source: YXBp")).toBeDefined();
+    expect(inspector.getByText("Headers (1)")).toBeDefined();
+    expect(inspector.getByText("source").nextElementSibling?.textContent).toBe("api");
+    expect(first.textContent).toContain("order-1");
+    expect(first.textContent).toContain("created");
+    expect(first.textContent).toContain("p2 · 8 · ");
     expect(inspectorElement.querySelector("time")?.getAttribute("datetime")).toBe("2026-01-02T03:04:05Z");
     expect(inspector.queryByText("(empty)")).toBeNull();
 
@@ -92,33 +96,48 @@ describe("MessageWorkspace", () => {
   it("switches values between formatted JSON, text and base64", async () => {
     const user = userEvent.setup();
     render(<MessageWorkspace messages={[{ ...messages[0], value: "eyJvayI6dHJ1ZX0=" }]} />);
+    const key = within(screen.getByRole("region", { name: "Message key" }));
+    const headers = within(screen.getByRole("region", { name: "Message headers" }));
 
-    await user.selectOptions(screen.getByRole("combobox", { name: "Value format" }), "json");
+    await user.selectOptions(screen.getByRole("combobox", { name: "Format" }), "json");
     expect(screen.getByRole("region", { name: "Message value" }).textContent).toContain('{\n  "ok": true\n}');
-    await user.selectOptions(screen.getByRole("combobox", { name: "Value format" }), "base64");
-    expect(screen.getByText("eyJvayI6dHJ1ZX0=")).toBeDefined();
+    expect(key.getByText("order-1")).toBeDefined();
+    expect(headers.getByText("api")).toBeDefined();
+    await user.selectOptions(screen.getByRole("combobox", { name: "Format" }), "base64");
+    expect(within(screen.getByRole("region", { name: "Message value" })).getByText("eyJvayI6dHJ1ZX0=")).toBeDefined();
+    expect(key.getByText("b3JkZXItMQ==")).toBeDefined();
+    expect(headers.getByText("YXBp")).toBeDefined();
+    await user.selectOptions(screen.getByRole("combobox", { name: "Format" }), "text");
+    expect(key.getByText("order-1")).toBeDefined();
+    expect(headers.getByText("api")).toBeDefined();
   });
 
   it("identifies invalid JSON while keeping decoded text and base64 selectable", async () => {
     const user = userEvent.setup();
     render(<MessageWorkspace messages={[{ ...messages[0], value: "bm90IGpzb24=" }]} />);
 
-    await user.selectOptions(screen.getByRole("combobox", { name: "Value format" }), "json");
+    const value = within(screen.getByRole("region", { name: "Message value" }));
+    await user.selectOptions(screen.getByRole("combobox", { name: "Format" }), "json");
     expect(screen.getByRole("status").textContent).toBe("Invalid JSON");
-    expect(screen.getByText("not json")).toBeDefined();
-    await user.selectOptions(screen.getByRole("combobox", { name: "Value format" }), "base64");
-    expect(screen.getByText("bm90IGpzb24=")).toBeDefined();
+    expect(value.getByText("not json")).toBeDefined();
+    await user.selectOptions(screen.getByRole("combobox", { name: "Format" }), "base64");
+    expect(value.getByText("bm90IGpzb24=")).toBeDefined();
   });
 
   it("preserves null keys, tombstone values and null header values", async () => {
     const user = userEvent.setup();
     render(<MessageWorkspace messages={[{ ...messages[0], key: null, value: null, headers: [{ key: "source", value: null }] }]} />);
 
-    expect(screen.getAllByText("(null)")).toHaveLength(2);
-    expect(screen.getByText("source: (null)")).toBeDefined();
-    await user.selectOptions(screen.getByRole("combobox", { name: "Value format" }), "json");
+    const inspector = within(screen.getByRole("region", { name: "Selected message" }));
+    const results = within(screen.getByRole("region", { name: "Message results" }));
+    expect(results.getAllByText("(null)")).toHaveLength(2);
+    expect(inspector.getAllByText("(null)")).toHaveLength(3);
+    expect(inspector.getByText("source").nextElementSibling?.textContent).toBe("(null)");
+    await user.selectOptions(screen.getByRole("combobox", { name: "Format" }), "json");
     expect(screen.queryByRole("status")).toBeNull();
-    expect(screen.getAllByText("(null)")).toHaveLength(2);
+    expect(inspector.getAllByText("(null)")).toHaveLength(3);
+    await user.selectOptions(screen.getByRole("combobox", { name: "Format" }), "base64");
+    expect(inspector.getAllByText("(null)")).toHaveLength(3);
   });
 
   it("copies a precise message link and reports clipboard success", async () => {

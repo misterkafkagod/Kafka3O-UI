@@ -99,7 +99,7 @@ describe("TopicPage", () => {
     ]);
     renderTopicPage(async () => [gateway], async () => ({ name: "orders", partitions: [], config: [] }), list, "messages", undefined, `/clusters/dev/topics/orders/messages?partition=2&offset=${offset}`);
 
-    expect(await screen.findByText("exact")).toBeDefined();
+    expect(within(await screen.findByRole("region", { name: "Verified linked message" })).getByText("exact")).toBeDefined();
     expect(within(screen.getByRole("region", { name: "Verified linked message" })).getByText(offset)).toBeDefined();
     expect(screen.queryByText("later")).toBeNull();
     expect(list).toHaveBeenCalledWith(gateway.url, "orders", { partition: 2, offset });
@@ -166,7 +166,7 @@ describe("TopicPage", () => {
 
     const alert = await screen.findByRole("alert");
     await userEvent.click(within(alert).getByRole("button", { name: "Retry" }));
-    expect(await screen.findByText("exact")).toBeDefined();
+    expect(within(await screen.findByRole("region", { name: "Verified linked message" })).getByText("exact")).toBeDefined();
   });
 
   it("offers selected-gateway credentials when a linked message read returns 401", async () => {
@@ -278,7 +278,7 @@ describe("TopicPage", () => {
     await user.click(screen.getByRole("button", { name: "Read messages" }));
 
     expect(await screen.findByRole("region", { name: "Message results" })).toBeDefined();
-    expect(screen.getByText("value")).toBeDefined();
+    expect(within(screen.getByRole("region", { name: "Selected message" })).getByText("value")).toBeDefined();
     expect(listLatestTopicMessages).toHaveBeenLastCalledWith(gateway.url, "orders", { partition: 2, offset: 11 });
   });
 

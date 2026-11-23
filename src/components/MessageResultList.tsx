@@ -1,5 +1,6 @@
 import type { TopicMessage } from "../gateway/types";
 import { exactMessageOffset } from "../messages/exactMessageOffset";
+import { previewMessageBytes } from "../messages/previewMessageBytes";
 import styles from "./MessageWorkspace.module.css";
 
 type MessageResultListProps = {
@@ -29,9 +30,12 @@ export function MessageResultList({ messages, selectedIndex, inspectorId, onSele
                 aria-pressed={selectedIndex === index}
                 onClick={() => onSelect(message)}
               >
-                <span>Partition {message.partition}</span>
-                <strong>Offset {offset ?? "unavailable"}</strong>
-                <time dateTime={message.timestamp}>{new Date(message.timestamp).toLocaleString()}</time>
+                <strong className={styles.resultKey}>{previewMessageBytes(message.key)}</strong>
+                <span className={styles.resultValue}>{previewMessageBytes(message.value)}</span>
+                <span className={styles.resultPosition}>
+                  p{message.partition} · {offset ?? "offset unavailable"} ·{" "}
+                  <time dateTime={message.timestamp}>{new Date(message.timestamp).toLocaleString()}</time>
+                </span>
               </button>
             </li>
           );
