@@ -7,11 +7,13 @@
 .toggle {
   display: inline-flex;
   align-items: center;
+  justify-self: start;
   gap: 0.45rem;
   font-weight: 600;
 }
 
-.row {
+/* `.read .row` outranks the shell's `.shell form` / `.shell form label` grid so the controls share one line. */
+.read .row {
   display: flex;
   align-items: flex-end;
   flex-wrap: wrap;
@@ -23,30 +25,22 @@
   background: var(--color-surface-subtle);
 }
 
-.row label {
+.read .row label {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.25rem;
-  font-size: 0.85rem;
-  font-weight: 600;
-}
-
-.row input {
   width: 8rem;
+  font-size: 0.85rem;
 }
 
-.row .timestamp input {
-  width: 12rem;
-}
-
-.row select {
-  width: auto;
+.read .row label.timestamp {
+  width: 13rem;
 }
 
 @media (max-width: 40rem) {
-  .row label,
-  .row input,
-  .row .timestamp input,
-  .row button {
+  .read .row label,
+  .read .row label.timestamp,
+  .read .row button {
     width: 100%;
   }
 }
