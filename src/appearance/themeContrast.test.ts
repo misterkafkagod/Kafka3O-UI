@@ -4,9 +4,11 @@ import { describe, expect, it } from "vitest";
 import { colorThemes } from "./Appearance";
 import { contrastRatio } from "./contrastRatio";
 
+// Line endings are normalized so a CRLF checkout (Windows, core.autocrlf) parses like the LF repository copy.
+const readStylesheet = (path: string) => readFileSync(resolve(process.cwd(), path), "utf8").replace(/\r\n/g, "\n");
 const stylesheets = {
-  base: readFileSync(resolve(process.cwd(), "src/styles.css"), "utf8"),
-  themes: readFileSync(resolve(process.cwd(), "src/appearance/themes.css"), "utf8"),
+  base: readStylesheet("src/styles.css"),
+  themes: readStylesheet("src/appearance/themes.css"),
 };
 const tokenNames = ["canvas", "surface", "surface-subtle", "text", "text-muted", "border", "border-subtle", "link", "primary",
   "primary-contrast", "alert-text", "alert-surface", "focus", "status-good"];
