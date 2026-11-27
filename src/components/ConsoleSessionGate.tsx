@@ -441,7 +441,7 @@ export function ConsoleSessionGate({ client, sso, browser, admin, confirm, rende
                   </label>
                 </div>
               ) : null}
-              <p id="console-password-help" className={styles.help}>Use at least 12 characters, no more than 1024 UTF-8 bytes, and a password that is not all whitespace.</p>
+              <p id="console-password-help" className={styles.help}>Use at least 6 characters, no more than 1024 UTF-8 bytes, and a password that is not all whitespace.</p>
               <form aria-label="Change temporary password" onSubmit={changePassword}>
                 <fieldset disabled={pending !== null}>
                   <label>
