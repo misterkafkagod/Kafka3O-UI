@@ -30,12 +30,8 @@ export function MessageResultList({ messages, selectedIndex, inspectorId, onSele
                 aria-pressed={selectedIndex === index}
                 onClick={() => onSelect(message)}
               >
-                <strong className={styles.resultKey}>{previewMessageBytes(message.key)}</strong>
-                <span className={styles.resultValue}>{previewMessageBytes(message.value)}</span>
-                <span className={styles.resultPosition}>
-                  p{message.partition} · {offset ?? "offset unavailable"} ·{" "}
-                  <time dateTime={message.timestamp}>{new Date(message.timestamp).toLocaleString()}</time>
-                </span>
+                <strong className={styles.resultKey} title={previewMessageBytes(message.key)}>{previewMessageBytes(message.key)}</strong>
+                <time className={styles.resultTime} dateTime={message.timestamp}>{new Date(message.timestamp).toLocaleString()}</time>
               </button>
             </li>
           );

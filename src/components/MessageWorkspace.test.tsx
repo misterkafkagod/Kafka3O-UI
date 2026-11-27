@@ -46,8 +46,7 @@ describe("MessageWorkspace", () => {
     expect(inspector.getByText("Headers (1)")).toBeDefined();
     expect(inspector.getByText("source").nextElementSibling?.textContent).toBe("api");
     expect(first.textContent).toContain("order-1");
-    expect(first.textContent).toContain("created");
-    expect(first.textContent).toContain("p2 · 8 · ");
+    expect(first.textContent).not.toContain("created");
     expect(inspectorElement.querySelector("time")?.getAttribute("datetime")).toBe("2026-01-02T03:04:05Z");
     expect(inspector.queryByText("(empty)")).toBeNull();
 
@@ -130,7 +129,7 @@ describe("MessageWorkspace", () => {
 
     const inspector = within(screen.getByRole("region", { name: "Selected message" }));
     const results = within(screen.getByRole("region", { name: "Message results" }));
-    expect(results.getAllByText("(null)")).toHaveLength(2);
+    expect(results.getAllByText("(null)")).toHaveLength(1);
     expect(inspector.getAllByText("(null)")).toHaveLength(3);
     expect(inspector.getByText("source").nextElementSibling?.textContent).toBe("(null)");
     await user.selectOptions(screen.getByRole("combobox", { name: "Format" }), "json");

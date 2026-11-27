@@ -18,8 +18,7 @@ describe("MessageResultList", () => {
       "Inspect record 1, partition 1, offset 9",
       "Inspect record 2, partition 0, offset 3",
     ]);
-    expect(buttons[0].textContent).toContain("(null)");
-    expect(buttons[0].textContent).toContain("p1 · 9 · ");
+    expect(buttons[0].textContent).toBe(`(null)${new Date("2026-01-02T03:04:05Z").toLocaleString()}`);
     expect(buttons[0].querySelector("time")?.getAttribute("datetime")).toBe("2026-01-02T03:04:05Z");
     expect(buttons[0].getAttribute("aria-pressed")).toBe("true");
     expect(buttons[1].getAttribute("aria-controls")).toBe("inspector");
@@ -27,7 +26,7 @@ describe("MessageResultList", () => {
     expect(onSelect).toHaveBeenCalledWith(messages[1]);
   });
 
-  it("leads each record with its key and value text", () => {
+  it("shows only each record's key and date", () => {
     const messages: TopicMessage[] = [
       { partition: 2, offset: Number("9007199254740993"), timestamp: "2026-01-02T03:04:05Z", key: btoa("order-42"), value: btoa('{\n  "id": 42\n}'), headers: [] },
     ];
@@ -35,7 +34,7 @@ describe("MessageResultList", () => {
 
     const button = screen.getByRole("button", { name: "Inspect record 1, partition 2, offset unavailable" });
     expect(button.querySelector("strong")?.textContent).toBe("order-42");
-    expect(button.textContent).toContain('{ "id": 42 }');
-    expect(button.textContent).toContain("p2 · offset unavailable · ");
+    expect(button.textContent).toBe(`order-42${new Date("2026-01-02T03:04:05Z").toLocaleString()}`);
+    expect(button.querySelector("strong")?.getAttribute("title")).toBe("order-42");
   });
 });

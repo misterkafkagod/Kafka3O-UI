@@ -1,6 +1,6 @@
 .workspace {
   display: grid;
-  grid-template-columns: minmax(14rem, 0.8fr) minmax(0, 1.5fr);
+  grid-template-columns: minmax(19rem, 0.8fr) minmax(0, 1.5fr);
   align-items: start;
   gap: 1rem;
   margin-top: 1rem;
@@ -36,8 +36,10 @@
   font-size: 0.9rem;
 }
 
+/* One column no wider than the list, so a long key is cut instead of widening every row. */
 .resultList {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.4rem;
   max-height: 36rem;
   margin: 0.75rem 0 0;
@@ -47,8 +49,10 @@
 }
 
 .workspace .resultButton {
-  display: grid;
-  gap: 0.15rem;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
   width: 100%;
   min-width: 0;
   padding: 0.55rem 0.75rem;
@@ -61,21 +65,15 @@
   box-shadow: inset 0.25rem 0 var(--color-primary);
 }
 
-.resultKey,
-.resultValue {
+.resultKey {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.resultValue {
-  font-family: ui-monospace, Consolas, monospace;
-  font-size: 0.85rem;
-  font-weight: 400;
-}
-
-.resultPosition {
+.resultTime {
+  flex: none;
   color: var(--color-text-muted);
   font-size: 0.78rem;
   font-weight: 400;

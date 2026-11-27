@@ -817,11 +817,11 @@ Query and export the audit trail and manage local accounts, sessions, roles and 
 Put a message's key, value and headers in front on the Messages tab, keep its partition, offset and time as one small line, and show the starting-position controls only when asked for. Refines the presentation of F5, F6 and F22; their reads, limits, search bounds and links are unchanged.
 
 **Behaviors**
-- **F69-B1** User reads or searches messages → each result shows the record's key and the start of its value as text, and the inspector shows Key, Value and Headers first, decoded as text, with the partition, offset and timestamp on one line
+- **F69-B1** User reads or searches messages → each result shows the record's key as text and its date on one line, and the inspector shows Key, Value and Headers first, decoded as text, with the partition, offset and timestamp on one line
 - **F69-B2** User opens the Messages tab → only "Start from a position" and "Search messages" are offered; checking "Start from a position" shows one compact row with the partition, the offset or timestamp and Read messages, and unchecking it returns to the latest messages
 
 **Acceptance criteria**
-- **F69-AC1** (B1) Each result shows the key and at most 160 characters of the value as single-line UTF-8 text, then a muted line with partition, exact offset (or "offset unavailable") and local time; null and empty read "(null)" and "(empty)"; the accessible name stays "Inspect record N, partition P, offset O"
+- **F69-AC1** (B1) Each result is one line with at most 160 characters of the key as single-line UTF-8 text and the muted local date and time (a longer key is cut with an ellipsis, never wrapped); the value, partition and offset are shown only in the inspector; null and empty read "(null)" and "(empty)"; the accessible name stays "Inspect record N, partition P, offset O"
 - **F69-AC2** (B1) One "Format" choice (Text, JSON, Base64; Text initially) applies to the inspector: Text decodes key, value and header values as UTF-8, JSON also formats the value (invalid JSON is identified as in F5-AC2), Base64 shows all three as the raw bytes; headers are listed as name and value with their count; partition, exact offset (or "Exact offset unavailable") and timestamp share one line next to the message link (F22-AC1 and F22-AC3 still hold)
 - **F69-AC3** (B2) "Start from a position" is unchecked when the tab opens and no position controls are shown; checked, partition, "Start from" (Offset or Timestamp), the matching number field, Read messages and Latest messages share one row (wrapping on narrow screens) and submit exactly as F6; unchecking reads the latest messages again; search mode hides the checkbox and its row
 
