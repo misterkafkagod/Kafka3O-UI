@@ -8,6 +8,7 @@ import { isGatewayTopicListQuery } from "../topics/isGatewayTopicListQuery";
 import { isGatewayTopicQuery } from "../topics/isGatewayTopicQuery";
 import { GatewayErrorRecovery } from "./GatewayErrorRecovery";
 import styles from "./DeleteTopic.module.css";
+import { useChangeLock } from "./ChangeLockContext";
 
 type DeleteTopicProps = {
   gateway: GatewayEntry;
@@ -17,6 +18,7 @@ type DeleteTopicProps = {
 };
 
 export function DeleteTopic({ gateway, topicName, deleteTopic, confirmTopicDeletion }: DeleteTopicProps) {
+  const lock = useChangeLock();
   const queryClient = useQueryClient();
   const [pending, setPending] = useState(false);
   const [accepted, setAccepted] = useState(false);
@@ -60,7 +62,7 @@ export function DeleteTopic({ gateway, topicName, deleteTopic, confirmTopicDelet
   return (
     <section aria-label="Delete topic" className={styles.danger}>
       <p>Deleting <strong>{topicName}</strong> on <strong>{gateway.name}</strong> may permanently remove its messages.</p>
-      <button type="button" disabled={pending || accepted} onClick={() => void submit()}>
+      <button type="button" disabled={pending || accepted || lock.locked} title={lock.locked ? lock.notice : undefined} onClick={() => void submit()}>
         {pending ? "Requesting deletion…" : accepted ? "Deletion requested" : "Delete topic"}
       </button>
       {error ? (

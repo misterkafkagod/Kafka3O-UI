@@ -22,6 +22,9 @@ export type SecuredAppChrome = {
   sessionIndicator: ReactNode;
   administrationLink: boolean;
   administrationPage: ReactNode;
+  // How the session signed in; emergency mode confirms identity the same way. A session whose source has not been
+  // reported is treated as local, and the Console refuses a password confirmation for a Cognito session anyway.
+  authSource: "local" | "cognito";
 };
 
 const noAdministration: ConsoleAdministration = { access: false, audit: false };
@@ -342,6 +345,7 @@ export function ConsoleSessionGate({ client, sso, browser, admin, confirm, rende
             sessionIndicator: indicator,
             administrationLink: Boolean(flags && ((flags.access && admin && confirm) || (flags.audit && audit))),
             administrationPage: administration,
+            authSource: activeSession.authSource ?? "local",
           })}</div>
         </div>
       );

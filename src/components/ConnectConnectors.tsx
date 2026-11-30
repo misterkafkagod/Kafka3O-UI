@@ -8,6 +8,7 @@ import { useConnectors } from "../hooks/useConnectors";
 import styles from "./ConnectConnectors.module.css";
 import { ErrorWithRetry } from "./ErrorWithRetry";
 import { ScrollableTableRegion } from "./ScrollableTableRegion";
+import { useChangeLock } from "./ChangeLockContext";
 
 type ConnectConnectorsProps = {
   gateway: GatewayEntry;
@@ -31,6 +32,7 @@ const requested: Record<ConnectorAction["kind"], (action: ConnectorAction) => st
 };
 
 export function ConnectConnectors({ gateway, listConnectors, actions }: ConnectConnectorsProps) {
+  const lock = useChangeLock();
   const { data: connectors, isError, error, refetch, isFetching } = useConnectors(gateway, listConnectors);
   const code = error instanceof HttpError ? error.problem?.code : undefined;
   const [pending, setPending] = useState(false);
@@ -114,7 +116,7 @@ export function ConnectConnectors({ gateway, listConnectors, actions }: ConnectC
                                 <li key={task.id}>
                                   Task {task.id}: {task.state}
                                   {actions ? (
-                                    <button type="button" className={styles.taskAction} disabled={pending}
+                                    <button type="button" className={styles.taskAction} disabled={pending || lock.locked} title={lock.locked ? lock.notice : undefined}
                                       aria-label={`Restart task ${task.id} of ${connector.name}`}
                                       onClick={() => void run({ kind: "restart-task", connector: connector.name, task: task.id })}>
                                       Restart task {task.id}
@@ -129,13 +131,13 @@ export function ConnectConnectors({ gateway, listConnectors, actions }: ConnectC
                           <td>
                             <div className={styles.actions}>
                               {connector.state === "PAUSED" ? (
-                                <button type="button" disabled={pending} aria-label={`Resume ${connector.name}`}
+                                <button type="button" disabled={pending || lock.locked} title={lock.locked ? lock.notice : undefined} aria-label={`Resume ${connector.name}`}
                                   onClick={() => void run({ kind: "resume", connector: connector.name })}>Resume</button>
                               ) : (
-                                <button type="button" disabled={pending} aria-label={`Pause ${connector.name}`}
+                                <button type="button" disabled={pending || lock.locked} title={lock.locked ? lock.notice : undefined} aria-label={`Pause ${connector.name}`}
                                   onClick={() => void run({ kind: "pause", connector: connector.name })}>Pause</button>
                               )}
-                              <button type="button" disabled={pending} aria-label={`Restart ${connector.name}`}
+                              <button type="button" disabled={pending || lock.locked} title={lock.locked ? lock.notice : undefined} aria-label={`Restart ${connector.name}`}
                                 onClick={() => void run({ kind: "restart", connector: connector.name })}>Restart</button>
                             </div>
                           </td>

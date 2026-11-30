@@ -13,6 +13,7 @@ import type { SearchTopicMessages } from "../gateway/searchTopicMessages";
 import { useGatewayConfig } from "../hooks/useGatewayConfig";
 import { TopicDetailPage } from "./TopicDetailPage";
 import { TopicMessagesPage } from "./TopicMessagesPage";
+import { ClusterChangeAccess } from "../components/ClusterChangeAccess";
 
 type TopicPageProps = {
   loadGatewayConfig: LoadGatewayConfig;
@@ -50,11 +51,15 @@ export function TopicPage({ loadGatewayConfig, getTopicDetail, listConsumerGroup
       </main>
     );
   }
-  if (view === "messages") {
-    return <TopicMessagesPage gateway={gateway} topicName={topicName} listLatestTopicMessages={listLatestTopicMessages} searchTopicMessages={searchTopicMessages} produceTopicMessage={produceTopicMessage} messageLinks={{ origin: linkOrigin, gatewayId: gateway.id, topicName, copyText: copyMessageLink }} />;
-  }
-  if (view === "consumers") {
-    return <TopicConsumerGroups gateway={gateway} topicName={topicName} listConsumerGroups={listConsumerGroups} />;
-  }
-  return <TopicDetailPage gateway={gateway} topicName={topicName} getTopicDetail={getTopicDetail} deleteTopic={deleteTopic} confirmTopicDeletion={confirmTopicDeletion} />;
+  return (
+    <ClusterChangeAccess gateway={gateway}>
+      {view === "messages" ? (
+        <TopicMessagesPage gateway={gateway} topicName={topicName} listLatestTopicMessages={listLatestTopicMessages} searchTopicMessages={searchTopicMessages} produceTopicMessage={produceTopicMessage} messageLinks={{ origin: linkOrigin, gatewayId: gateway.id, topicName, copyText: copyMessageLink }} />
+      ) : view === "consumers" ? (
+        <TopicConsumerGroups gateway={gateway} topicName={topicName} listConsumerGroups={listConsumerGroups} />
+      ) : (
+        <TopicDetailPage gateway={gateway} topicName={topicName} getTopicDetail={getTopicDetail} deleteTopic={deleteTopic} confirmTopicDeletion={confirmTopicDeletion} />
+      )}
+    </ClusterChangeAccess>
+  );
 }

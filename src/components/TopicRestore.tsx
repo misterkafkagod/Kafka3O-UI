@@ -6,6 +6,7 @@ import type { RestoreSelection } from "../gateway/startRestore";
 import styles from "./BackupList.module.css";
 import { readRestoreFilter } from "./readRestoreFilter";
 import startStyles from "./StartBackup.module.css";
+import { useChangeLock } from "./ChangeLockContext";
 
 type TopicRestoreProps = {
   backup: TopicBackup;
@@ -16,6 +17,7 @@ type TopicRestoreProps = {
 };
 
 export function TopicRestore({ backup, gatewayUrl, actions, onStarted }: TopicRestoreProps) {
+  const lock = useChangeLock();
   const id = useId();
   const [mode, setMode] = useState<"everything" | "some">("everything");
   const [from, setFrom] = useState("");
@@ -86,7 +88,7 @@ export function TopicRestore({ backup, gatewayUrl, actions, onStarted }: TopicRe
         </div>
       ) : null}
       <div className={styles.actions}>
-        <button type="button" disabled={pending || running} onClick={() => void start()}>{running ? "Restore running…" : "Restore"}</button>
+        <button type="button" disabled={pending || running || lock.locked} title={lock.locked ? lock.notice : undefined} onClick={() => void start()}>{running ? "Restore running…" : "Restore"}</button>
       </div>
       {notice ? <p role="status">{notice}</p> : null}
       {failure ? <p role="alert">{failure}</p> : null}

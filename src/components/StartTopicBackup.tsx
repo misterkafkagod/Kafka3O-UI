@@ -3,6 +3,7 @@ import { describeBackupError } from "../gateway/describeBackupError";
 import type { BackupActions } from "../gateway/startBackup";
 import type { GatewayEntry } from "../gateway/types";
 import styles from "./StartBackup.module.css";
+import { useChangeLock } from "./ChangeLockContext";
 
 type StartTopicBackupProps = {
   gateway: GatewayEntry;
@@ -14,6 +15,7 @@ type StartTopicBackupProps = {
 const maxRecordsPerFile = 1_000_000;
 
 export function StartTopicBackup({ gateway, topicName, actions, onStarted }: StartTopicBackupProps) {
+  const lock = useChangeLock();
   const id = useId();
   const [startFrom, setStartFrom] = useState("earliest");
   const [compression, setCompression] = useState("gzip");
@@ -67,7 +69,7 @@ export function StartTopicBackup({ gateway, topicName, actions, onStarted }: Sta
         <label htmlFor={`${id}-records`}>Records per file</label>
         <input id={`${id}-records`} inputMode="numeric" value={records} aria-describedby={`${id}-records-hint`}
           aria-invalid={recordsInvalid} onChange={(event) => setRecords(event.target.value)} />
-        <button type="submit" disabled={pending}>{pending ? "Starting…" : "Start backup"}</button>
+        <button type="submit" disabled={pending || lock.locked} title={lock.locked ? lock.notice : undefined}>{pending ? "Starting…" : "Start backup"}</button>
       </form>
       <p id={`${id}-records-hint`}>Files are written to the storage every 60 seconds; a limit splits them into smaller files (0 means no limit).
         If this topic was backed up before, the new backup continues where the previous one stopped.</p>

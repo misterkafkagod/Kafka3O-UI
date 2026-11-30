@@ -25,6 +25,7 @@ import type { OffsetResetActions } from "../gateway/OffsetResetActions";
 import type { ListTopics } from "../gateway/listTopics";
 import { useGatewayConfig } from "../hooks/useGatewayConfig";
 import styles from "./ClusterPage.module.css";
+import { ClusterChangeAccess } from "../components/ClusterChangeAccess";
 
 type ClusterPageProps = {
   loadGatewayConfig: LoadGatewayConfig;
@@ -56,7 +57,7 @@ export function ClusterPage({ loadGatewayConfig, getCluster, listTopics, listCon
     return <ClusterNotFound gatewayId={gatewayId} />;
   }
   return (
-    <>
+    <ClusterChangeAccess gateway={gateway}>
       <ClusterTabs gatewayId={gateway.id} view={view} />
       {view === "metrics" ? (
         getMetrics ? <ClusterMetrics gateway={gateway} getMetrics={getMetrics} /> : <main><h2>Metrics</h2><p>Metrics are not available in this console.</p></main>
@@ -80,6 +81,6 @@ export function ClusterPage({ loadGatewayConfig, getCluster, listTopics, listCon
       ) : (
         <ClusterDetails gateway={gateway} getCluster={getCluster} statusRefreshMs={statusRefreshMs} />
       )}
-    </>
+    </ClusterChangeAccess>
   );
 }

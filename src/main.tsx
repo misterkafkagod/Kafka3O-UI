@@ -66,6 +66,8 @@ import type { GatewayWriteRequest } from "./gateway/GatewayWriteRequest";
 import type { GatewayEntry } from "./gateway/types";
 import { searchTopicMessages } from "./gateway/searchTopicMessages";
 import { setGatewayToken } from "./gateway/setGatewayToken";
+import { createEmergencyModeClient } from "./console/emergencyModeClient";
+import { EmergencyModeContext, type EmergencyModeAccess } from "./components/EmergencyModeContext";
 
 const gatewayTimeoutMs = 5000;
 const securedTimeoutMs = 8000;
@@ -122,8 +124,8 @@ type GatewayAppCredentials = typeof gatewayCredentials;
 
 // gatewayApp is composition-root wiring of the Kafka UI over a chosen Gateway transport.
 function gatewayApp(read: GatewayRead, write: GatewayWrite, credentials: GatewayAppCredentials, loadConfig: () => Promise<GatewayEntry[]>,
-  chrome?: SecuredAppChrome) {
-  return (
+  chrome?: SecuredAppChrome, emergency?: EmergencyModeAccess) {
+  const app = (
     <BrowserRouter>
       <App
         queryClient={queryClient}
@@ -177,6 +179,8 @@ function gatewayApp(read: GatewayRead, write: GatewayWrite, credentials: Gateway
       />
     </BrowserRouter>
   );
+  // Only a Console session has emergency mode; without one nothing is locked and the server decides every change.
+  return emergency ? <EmergencyModeContext.Provider value={emergency}>{app}</EmergencyModeContext.Provider> : app;
 }
 
 const legacyRead: GatewayRead = (gatewayUrl) => (url) =>
@@ -194,25 +198,17 @@ function securedApp(sessionEnded: () => void, chrome: SecuredAppChrome) {
     sessionEnded();
   };
   const origin = window.location.origin;
-  const clusters = new Map<string, GatewayEntry>();
-  const loadClusters = async () => {
-    const entries = await loadAuthorizedClusters(window.fetch.bind(window), origin, ended);
-    clusters.clear();
-    for (const entry of entries) clusters.set(entry.url, entry);
-    return entries;
-  };
-  const productionReason = (gatewayUrl: string) => {
-    const cluster = clusters.get(gatewayUrl);
-    return cluster?.environment === "PRODUCTION"
-      ? () => window.prompt(`Production change on ${cluster.name} (${cluster.id}). Enter the change reason; cancel to send nothing.`)
-      : undefined;
-  };
+  const loadClusters = () => loadAuthorizedClusters(window.fetch.bind(window), origin, ended);
   const read: GatewayRead = (gatewayUrl) => (url) =>
     fetchConsoleGatewayJson(window.fetch.bind(window), origin, () => document.cookie, gatewayUrl, url, securedTimeoutMs, ended);
   const write: GatewayWrite = (gatewayUrl) => (url, request) =>
-    fetchConsoleGatewayJson(window.fetch.bind(window), origin, () => document.cookie, gatewayUrl, url, securedTimeoutMs, ended, request,
-      productionReason(gatewayUrl));
-  return gatewayApp(read, write, securedCredentials, loadClusters, chrome);
+    fetchConsoleGatewayJson(window.fetch.bind(window), origin, () => document.cookie, gatewayUrl, url, securedTimeoutMs, ended, request);
+  // Production changes need emergency mode (F72): the cluster pages lock them until it is on.
+  const emergency: EmergencyModeAccess = {
+    client: createEmergencyModeClient(window.fetch.bind(window), origin, () => document.cookie, ended),
+    authSource: chrome.authSource,
+  };
+  return gatewayApp(read, write, securedCredentials, loadClusters, chrome, emergency);
 }
 
 // The saved appearance is applied before the first render, so the page never flashes the default theme.

@@ -12,6 +12,7 @@ import type { GetCluster } from "../gateway/getCluster";
 import type { GatewayEntry } from "../gateway/types";
 import { useClusterStatus } from "../hooks/useClusterStatus";
 import { useGatewayConfig } from "../hooks/useGatewayConfig";
+import { ClusterChangeAccess } from "../components/ClusterChangeAccess";
 
 type Props = {
   loadGatewayConfig: LoadGatewayConfig;
@@ -49,13 +50,13 @@ export function BrokerConfigurationPage({ loadGatewayConfig, getCluster, adminis
   const gateway = findGatewayById(gateways, gatewayId);
   if (!gateway) return <ClusterNotFound gatewayId={gatewayId} />;
   return (
-    <>
+    <ClusterChangeAccess gateway={gateway}>
       <ClusterTabs gatewayId={gateway.id} view="configuration" />
       <main>
         <h2>Broker configuration</h2>
         <p>Inspect Kafka settings for {gateway.name}. Per-broker changes do not edit Gateway connection settings or cluster-wide defaults.</p>
         <BrokerConfiguration gateway={gateway} getCluster={getCluster} administration={administration} statusRefreshMs={statusRefreshMs} />
       </main>
-    </>
+    </ClusterChangeAccess>
   );
 }

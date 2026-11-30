@@ -89,6 +89,15 @@ textarea {
   font: inherit;
 }
 
+/* A disabled control must look disabled, e.g. every change control on a locked Production cluster (F72). */
+button:disabled,
+input:disabled,
+select:disabled,
+textarea:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

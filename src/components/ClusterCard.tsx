@@ -28,6 +28,8 @@ export function ClusterCard({ gateway, getCluster, statusRefreshMs }: ClusterCar
       {gateway.environment === undefined ? <p className={styles.endpoint}>{gateway.url}</p> : (
         <p className={`${styles.environment} ${gateway.environment === "PRODUCTION" ? styles.production : ""}`}>
           {describeEnvironment(gateway.environment)}
+          {gateway.environment === "PRODUCTION" && gateway.emergency && Date.parse(gateway.emergency.expiresAt) > Date.now()
+            ? " · Emergency mode" : ""}
         </p>
       )}
       {errorKind === "authentication-required" ? (

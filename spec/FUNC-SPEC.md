@@ -403,7 +403,7 @@ Use a server-owned Production flag to require an effective ADMIN role for Kafka 
 **Behaviors**
 - **F30-B1** A global ADMIN classifies a registered cluster → server policy records Production or non-Production with confirmation, a reason and an audit event; every cluster page/action displays the authoritative environment.
 - **F30-B2** A non-ADMIN tries a Kafka mutation in Production → both Console and Gateway deny it; permitted read-only investigation remains available.
-- **F30-B3** An ADMIN for the Production cluster confirms a supported mutation and supplies a reason → normal action permissions/validation still apply, and intent/outcome are audited.
+- **F30-B3** An ADMIN for the Production cluster confirms a supported mutation and supplies a reason → normal action permissions/validation still apply, and intent/outcome are audited. Superseded in M25 by F72: an ADMIN enables emergency mode once (reason plus identity confirmation) instead of a reason per change.
 
 **Acceptance criteria**
 - **F30-AC1** (B1) Classification is persisted and cannot be changed through browser config, query parameters, a cluster display name, spoofed headers or a cluster-only ADMIN role. Existing clusters must be classified during migration; missing/unknown classification blocks writes rather than defaulting to non-Production.
@@ -827,3 +827,23 @@ Put a message's key, value and headers in front on the Messages tab, keep its pa
 
 **External dependencies:** none new; the existing message read and search APIs (key, value and header values are base64 bytes in JSON).
 
+### F72 — Production emergency mode (planned M25)
+A Production cluster is read-only in the UI until an ADMIN of that cluster turns on emergency mode: the ADMIN gives a reason, proves their identity again, and for 30 minutes can use every control that changes Kafka on that cluster, with a label saying so. Replaces F30-B3's per-change reason prompt; F30-B1, F30-B2, F30-AC1–AC3 and F30-AC4's confirmations still hold.
+
+**Behaviors**
+- **F72-B1** User opens a Production cluster → the cluster pages show a "Production" label and every control that changes Kafka is disabled with "Production is read-only. Enable emergency mode to make changes."; an ADMIN of the cluster sees "Enable emergency mode"; anyone else sees it disabled with "Only an ADMIN of this cluster can enable emergency mode."
+- **F72-B2** A local-account ADMIN selects "Enable emergency mode" → a dialog asks for the reason and their current password; on success the label becomes "Production · Emergency mode" with the time left and "End emergency mode", and the change controls are enabled
+- **F72-B3** A Cognito ADMIN selects "Enable emergency mode" → the dialog asks for the reason and "Continue to Cognito" opens the Cognito sign-in, which asks for the password again even with an active Cognito session; returning to the Console turns emergency mode on for that cluster and shows the cluster again
+- **F72-B4** Emergency mode ends when the user selects "End emergency mode", 30 minutes after it was enabled, when the Console session ends, or when the user stops being an ADMIN of the cluster → the label returns to "Production" and the change controls are disabled again without a reload
+- **F72-B5** Any client sends a Production Kafka change while the session has no emergency mode on that cluster → the Console denies it before Kafka with "Emergency mode is required to change Production"
+- **F72-B6** An ADMIN reviews the audit trail → enabling (with its reason and how identity was confirmed), failed confirmations, ending, and every change made in emergency mode (with the emergency reason) are listed
+
+**Acceptance criteria**
+- **F72-AC1** (B1) On a Production cluster, without emergency mode, these are disabled: produce, create and delete topic, edit topic and broker configuration, increase partitions, reassign replicas, apply an offset reset, pause, resume and restart connectors and tasks, start, pause, resume and delete backups, and restore; reads, previews and searches stay available. The label is on every page of the cluster and the cluster card. Non-production clusters are unchanged.
+- **F72-AC2** (B2) The reason follows the existing change-reason rules (1–512 characters, no leading or trailing spaces or control characters); an empty reason, Cancel or closing the dialog sends nothing. A wrong password leaves emergency mode off, shows "The password is incorrect.", is audited as denied, and counts toward the local sign-in throttle; the Console session stays signed in.
+- **F72-AC3** (B3) The Cognito request uses `prompt=login`. The Console accepts the return only for the same Cognito user as the session and an `auth_time` no earlier than the start of this request (5 seconds of clock skew allowed); otherwise, or when the user cancels at Cognito, emergency mode stays off, the cluster shows "Identity could not be confirmed again; emergency mode is off.", and the Console session keeps its existing tokens and groups.
+- **F72-AC4** (B2–B4) Emergency mode belongs to one Console session and one cluster: other tabs of the same session share it, other sessions and clusters do not. It lasts exactly 30 minutes from enabling and cannot be extended; enabling again needs a new reason and identity confirmation. "End emergency mode" ends it on the server at once. The countdown is shown as minutes and seconds and the controls lock at zero.
+- **F72-AC5** (B4–B5) The server, not the UI, decides: every Production Kafka change needs, at the moment the Gateway asks, an effective ADMIN role on the cluster and active emergency mode for that session and cluster; otherwise it is refused with 403 `emergency_mode_required` (or `production_admin_required` for a non-ADMIN) and makes no Kafka call. The per-change `X-Kafka3O-Change-Reason` header is no longer accepted. As a result the CLI cannot change Production until it gets emergency mode (deferred; F66-B1's Production reason no longer applies).
+- **F72-AC6** (B6) Audit actions `console.emergency.enable` (succeeded or denied, with the reason and the confirmation method `password` or `cognito`; the mode expires 30 minutes after a succeeded event) and `console.emergency.end` (when the user ends it; expiry and the end of the session end it without an event); each change made in emergency mode carries the emergency reason in its audit reason.
+
+**External dependencies:** Amazon Cognito managed login with `prompt=login` and the ID token `auth_time` claim (the pool must use managed login, not the classic hosted UI).

@@ -8,6 +8,7 @@ import { createTopicFromForm } from "../topics/createTopicFromForm";
 import { isGatewayTopicListQuery } from "../topics/isGatewayTopicListQuery";
 import { GatewayErrorRecovery } from "./GatewayErrorRecovery";
 import styles from "./CreateTopic.module.css";
+import { useChangeLock } from "./ChangeLockContext";
 
 type CreateTopicProps = {
   gateway: GatewayEntry;
@@ -15,6 +16,7 @@ type CreateTopicProps = {
 };
 
 export function CreateTopic({ gateway, createTopic }: CreateTopicProps) {
+  const lock = useChangeLock();
   const queryClient = useQueryClient();
   const nameHelpId = useId();
   const [name, setName] = useState("");
@@ -57,7 +59,7 @@ export function CreateTopic({ gateway, createTopic }: CreateTopicProps) {
   return (
     <form onSubmit={submit} aria-label="Create topic" className={styles.form} noValidate>
       <p className={styles.context}>Destination gateway: <strong>{gateway.name}</strong></p>
-      <fieldset disabled={pending}>
+      <fieldset disabled={pending || lock.locked} title={lock.locked ? lock.notice : undefined}>
         <legend>Topic settings</legend>
         <div className={styles.fields}>
           <label>Topic name<input value={name} aria-describedby={nameHelpId} onChange={(event) => setName(event.target.value)} /></label>

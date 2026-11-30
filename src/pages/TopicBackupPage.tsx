@@ -8,6 +8,7 @@ import type { LoadGatewayConfig } from "../config/loadGatewayConfig";
 import type { ListBackups } from "../gateway/listBackups";
 import type { BackupActions } from "../gateway/startBackup";
 import { useGatewayConfig } from "../hooks/useGatewayConfig";
+import { ClusterChangeAccess } from "../components/ClusterChangeAccess";
 
 type Props = {
   loadGatewayConfig: LoadGatewayConfig;
@@ -24,12 +25,14 @@ export function TopicBackupPage({ loadGatewayConfig, listBackups, backupActions 
   if (!gateway) return <ClusterNotFound gatewayId={gatewayId} />;
   if (topicName === undefined) return <main><h2>Topic not found</h2><Link to={`/clusters/${encodeURIComponent(gateway.id)}/topics`}>Back to topics</Link></main>;
   return (
-    <main>
-      <Link to={`/clusters/${encodeURIComponent(gateway.id)}/topics`}>Back to topics</Link>
-      <TopicTabs gateway={gateway} topicName={topicName} />
-      <h2>{topicName}</h2>
-      {listBackups ? <TopicBackup gateway={gateway} topicName={topicName} listBackups={listBackups} actions={backupActions} />
-        : <p role="status">Backups are not available in this console.</p>}
-    </main>
+    <ClusterChangeAccess gateway={gateway}>
+      <main>
+        <Link to={`/clusters/${encodeURIComponent(gateway.id)}/topics`}>Back to topics</Link>
+        <TopicTabs gateway={gateway} topicName={topicName} />
+        <h2>{topicName}</h2>
+        {listBackups ? <TopicBackup gateway={gateway} topicName={topicName} listBackups={listBackups} actions={backupActions} />
+          : <p role="status">Backups are not available in this console.</p>}
+      </main>
+    </ClusterChangeAccess>
   );
 }

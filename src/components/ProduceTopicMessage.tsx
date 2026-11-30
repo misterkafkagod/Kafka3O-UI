@@ -9,6 +9,7 @@ import { produceMessageFromForm, type ProduceHeaderField } from "../messages/pro
 import { isGatewayTopicListQuery } from "../topics/isGatewayTopicListQuery";
 import { GatewayErrorRecovery } from "./GatewayErrorRecovery";
 import styles from "./ProduceTopicMessage.module.css";
+import { useChangeLock } from "./ChangeLockContext";
 
 type ProduceTopicMessageProps = {
   gateway: GatewayEntry;
@@ -17,6 +18,7 @@ type ProduceTopicMessageProps = {
 };
 
 export function ProduceTopicMessage({ gateway, topicName, produceTopicMessage }: ProduceTopicMessageProps) {
+  const lock = useChangeLock();
   const queryClient = useQueryClient();
   const [value, setValue] = useState("");
   const [includeKey, setIncludeKey] = useState(false);
@@ -55,7 +57,7 @@ export function ProduceTopicMessage({ gateway, topicName, produceTopicMessage }:
     <form onSubmit={submit} aria-label="Produce message" className={styles.form}>
       <p className={styles.context}>Destination: <strong>{topicName}</strong> on <strong>{gateway.name}</strong></p>
       <p className={styles.help}>An empty value is allowed. Selecting Include key sends a key, even if it is empty.</p>
-      <fieldset disabled={pending}>
+      <fieldset disabled={pending || lock.locked} title={lock.locked ? lock.notice : undefined}>
         <legend>Message content</legend>
         <label>
           Value (UTF-8)

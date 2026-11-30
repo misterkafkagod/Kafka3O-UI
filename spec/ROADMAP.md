@@ -18,7 +18,7 @@ The console should be comfortable for dense technical data, easy to navigate, an
 - Direct SSO integrations other than Amazon Cognito in M10; additional providers are in the backlog
 - Creating, updating or deleting Kafka Connect connectors in M12 (backlog F48), and showing connector configuration values that may hold secrets
 - Adding, removing or retargeting registered clusters from the UI; the cluster registry changes only through a repository change (dropped F17)
-- The CLI talking to Gateways directly (it always goes through the Console), an interactive full-screen terminal UI, and Cognito sign-in from the CLI (backlog F69)
+- The CLI talking to Gateways directly (it always goes through the Console), an interactive full-screen terminal UI, and Cognito sign-in from the CLI (backlog F71)
 - Appearance preferences synced to a Console account, ADMIN-enforced appearance defaults, free-form color pickers or custom CSS, and fonts loaded from external sites
 
 ## Features
@@ -477,10 +477,34 @@ M6–M8 preserve existing routes, gateway contracts, exact offsets, bounded read
   - **P128** F69-B2 · Starting position only on request — Covers: F69-AC3 · Discovery: — · Status: Done
     - Demo: the Messages tab opens with only "Start from a position" and "Search messages"; checking it shows one compact row (partition, offset or timestamp, Read messages); reading partition 2 from its start offset shows those records; unchecking returns to the latest messages.
 
+### M24 — Sign in with the real Cognito User Pool on EKS-D
+- **Status:** Done (2026-11-28)
+- **Features:** F27 (live verification of F27-AC2 and F27-AC3, and of F28-AC3's group refresh)
+- **Goal:** Turn Cognito sign-in on in the EKS-D deployment against the user's sa-east-1 test User Pool and verify it live, closing the M10 verification debt.
+- **Approved direction (2026-11-28):** the user chose to enable live Cognito before other authentication work. Pool and client identifiers and the client secret stay out of every repository; they live only in the Kubernetes Secret `kafka3o-console-cognito`.
+- **Phases:**
+  - **P129** F27-B2 · Live Cognito sign-in through the forwarded front — Covers: live F27-AC2, F27-AC3, F28-AC3 (group refresh) · Discovery: [Cognito fixture](./discovery/cognito-user-pool-fixture.md) · Status: Done
+    - Demo: at `http://localhost:5173`, "Sign in with Cognito" opens the pool's managed login and returns signed in; a user in `kafka3o-viewers` mapped to VIEWER can read but not write; removing the group takes effect within the documented refresh bound; sign-out ends the Console session and visits the Cognito logout; local sign-in keeps working throughout.
+
+### M25 — Change Production only in emergency mode
+- **Status:** In progress
+- **Features:** F72
+- **Goal:** Make Production read-only in the UI until an ADMIN enables emergency mode with a reason and a fresh sign-in, show it with a label, and enforce it on the server.
+- **Approved direction (2026-11-29):** the user asked for an emergency-mode button that asks for a reason and re-validates authentication, with a label for Production and emergency mode. Decisions: 30 minutes, ADMIN only, Cognito users sign in again at Cognito (`prompt=login`), and the CLI is out of scope for a long time (it can no longer change Production).
+- **Phases:**
+  - **P130** F72-B4, F72-B5, F72-B6 · Emergency mode on the server for local accounts — Covers: F72-AC2 (server), F72-AC4 (server), F72-AC5, F72-AC6 · Status: Done
+    - Demo: with the Console API, a local ADMIN enables emergency mode on Production with a reason and the password, a topic create on Production then succeeds and is audited with the reason; without it, or after ending it, the create is refused with `emergency_mode_required`; a wrong password is refused and audited.
+  - **P131** F72-B1, F72-B2, F72-B4 · Emergency mode in the UI — Covers: F72-AC1, F72-AC2, F72-AC4 · Status: Done
+    - Demo: on Kafka B the Production label shows and every change control is disabled; "Enable emergency mode" asks for the reason and password, the label then reads "Production · Emergency mode" with the time left and changes work without asking for a reason; "End emergency mode" locks them again.
+  - **P132** F72-B3 · Confirm a Cognito ADMIN again with Cognito — Covers: F72-AC3 · Status: Planned
+    - Demo: a Cognito ADMIN enables emergency mode, Cognito asks for the password again, and the cluster returns in emergency mode; a different Cognito user or a cancel leaves it off.
+  - **P133** F72 · Emergency mode live on EKS-D — Covers: F72-AC1–AC6 live · Status: Planned
+    - Demo: the P130–P132 demos pass at `http://localhost:5173` with the local admin and the Cognito test admin; the viewer sees the label and a disabled button.
+
 ## Backlog
 The following items are candidates after M11, not commitments to implement every Redpanda feature. All future writes must use F29/F30 authorization and F31 audit; no candidate silently expands the current bounded reads or changes Kafka connection credentials.
 
-- **F69 · Medium:** User can sign in to the Console from the CLI with Amazon Cognito through the browser.
+- **F71 · Medium:** User can sign in to the Console from the CLI with Amazon Cognito through the browser (numbered F69 until 2026-11-28, when F69 went to M23).
 - **F70 · Medium:** User can change a temporary local password from the CLI at first sign-in (today `kafka3o login` sends them to the browser).
 - **F16 · Postponed:** User can decode Avro/Protobuf values via a Schema Registry.
 - **F32 · Postponed:** User can browse Schema Registry subjects, versions and references, check compatibility, and explicitly register or delete schema versions.
@@ -547,7 +571,7 @@ Redpanda-only Shadow Links, its Admin API, and Redpanda-specific diagnostic oper
 - 2026-11-13 (M19 start): the user said "continue" to starting M19 with auto-approval; F63–F65 detailed and split into P105–P110 (message reads keep the Gateway's limits: 50 per read, 500 scanned per search).
 - 2026-11-12 (M18 retro): P99–P104 deliver F60–F62 in Kafka3O-cli: `kafka3o login/whoami/logout`, `clusters`, `topics` and `topic`, each with `-o json` and the exit codes 0/1/2/3, reading every accessible cluster in parallel through the Console with no Console or Gateway change. Live on EKS-D: sign-in, a refused wrong password, a refused copy of a signed-out session file, both clusters healthy, topics across both clusters, and a full topic view with exact offsets and lag. What worked: a short curl discovery first settled cookies, Origin and CSRF, so the client code needed no rework; the fake Console in tests mirrors the real CSRF rule. What didn't: the new repository's remote used plain `github.com` (fixed to the `github-misterkafkagod` alias); a cluster failure could only be shown with fakes, since the shared Gateways are not stopped for demos. Next: M19 (cluster details and metrics, messages, consumer groups) needs its own approval.
 - 2026-11-12 (cli-console-session): a terminal client can use the Console exactly like the browser through the front proxy (`http://localhost:5173`, `Origin` rewritten): sign-in sets `__Host-kafka3o_session` and `__Host-kafka3o_csrf` (8 h), reads need only the cookies, writes add `X-Kafka3O-CSRF`, sign-out ends the session for every copy of it. No Console or Gateway change is needed for the CLI.
-- 2026-11-12 (re-plan): Added the Kafka3O-cli project as M18–M22 (F60–F68), user choices: through the secured Console only (local sign-in, `/api/clusters`, `/api/clusters/{id}/gateway/...`, Origin + `X-Kafka3O-CSRF` on writes), Go, specs kept in this shared roadmap, local accounts first (Cognito sign-in F69 in the backlog). Standing auto-approval for M18.
+- 2026-11-12 (re-plan): Added the Kafka3O-cli project as M18–M22 (F60–F68), user choices: through the secured Console only (local sign-in, `/api/clusters`, `/api/clusters/{id}/gateway/...`, Origin + `X-Kafka3O-CSRF` on writes), Go, specs kept in this shared roadmap, local accounts first (Cognito sign-in F69, now F71, in the backlog). Standing auto-approval for M18.
 - 2026-11-11 (M17 live): deployed to EKS-D (Go 1.27.4 build) at the user's request; the forward now goes through the node's VPN address 10.8.0.1 (same host key as 192.168.1.109). Kafka A: quorum leader 1 with lag 0, broker 1 leads 39 of 39, 9 consumer groups (5 Empty, 4 Stable) with exact lag, Connect 5 connectors running and 1 failed task (`kafka3o-verify-failing`), backups `kafka3o-m10-verify` and `tert` running. Kafka B: quorum readable (leader 1, lag 0), broker 1 leads 4 of 4, no groups, Connect and backups not configured. gateway-a's `/metrics` reports every section up with the same values. The discovery probes left empty consumer groups `connect-kafka3o-probe-m16-*` on Kafka A.
 - 2026-11-11 (M17 retro): P94–P98 deliver F57–F59: the Metrics tab, downloads and Prometheus endpoint add the controller quorum (DescribeQuorum through kmsg), leaders/replicas/non-preferred leaders per broker, consumer group states and exact lag, Kafka Connect connector and task states with failures, and backup health (state, last write, size, restoring). What worked: probing DescribeQuorum with the Gateway's own user first; reusing the existing group, Connect and backup reads; a backup list without the restore check keeps scrapes free of side effects. What didn't: seven sequential reads under one timeout would starve the last ones, so the sections now run concurrently; the CSV needed a `name` column. Security: the milestone scan found GO-2026-6859 in net/http; the Gateway moved to Go 1.27.4. Next: deploy and check Kafka B's quorum permission through its Gateway.
 - 2026-11-11 (re-plan): Added M17 (F57 consumer group lag and states, F58 controller quorum and leader balance, F59 Connect and backup health) on the Metrics tab, in the downloads and in the Prometheus endpoint; still Kafka-reported only (plus the console's own Connect and backup reads), no JMX. Standing auto-approval for M17.

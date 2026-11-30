@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Link, useLocation, useMatch } from "react-router";
 import type { LoadGatewayConfig } from "../config/loadGatewayConfig";
 import { findGatewayById } from "../config/findGatewayById";
@@ -7,6 +7,7 @@ import { useGatewayConfig } from "../hooks/useGatewayConfig";
 import { AppearancePanel } from "../appearance/AppearancePanel";
 import styles from "./AppShell.module.css";
 import { GatewayCredentialsPanel } from "./GatewayCredentialsPanel";
+import { EnvironmentBannerSlot } from "./EnvironmentBannerSlot";
 import { GatewayConnectionContext } from "./GatewayConnectionContext";
 
 type AppShellProps = {
@@ -30,6 +31,7 @@ type Breadcrumb = { label: string; to: string } | { label: string; current: true
 
 export function AppShell({ children, loadGatewayConfig, credentials, connectionOpen, selectedGatewayId, onOpenConnection, onOpenGatewayConnection, onCloseConnection, sessionIndicator, administrationLink, credentialsControl = true }: AppShellProps) {
   const location = useLocation();
+  const [bannerSlot, setBannerSlot] = useState<HTMLDivElement | null>(null);
   const clusterMatch = useMatch({ path: "/clusters/:gatewayId", end: false });
   const topicMatch = useMatch({ path: "/clusters/:gatewayId/topics/:topicName", end: false });
   const topicsMatch = useMatch("/clusters/:gatewayId/topics");
@@ -108,6 +110,8 @@ export function AppShell({ children, loadGatewayConfig, credentials, connectionO
         ) : null}
         {sessionIndicator}
       </header>
+      {/* A Production cluster page shows its environment and emergency mode here, right below the header (F72). */}
+      <div ref={setBannerSlot} className={styles.environmentBanner} />
       {breadcrumbs.length > 0 ? (
         <nav aria-label="Breadcrumb">
           <ol>
@@ -124,9 +128,11 @@ export function AppShell({ children, loadGatewayConfig, credentials, connectionO
         </nav>
       ) : null}
       <div id="main-content" className={styles.content} tabIndex={-1}>
-        <GatewayConnectionContext.Provider value={credentialsControl ? onOpenGatewayConnection : null}>
-          {children}
-        </GatewayConnectionContext.Provider>
+        <EnvironmentBannerSlot.Provider value={bannerSlot}>
+          <GatewayConnectionContext.Provider value={credentialsControl ? onOpenGatewayConnection : null}>
+            {children}
+          </GatewayConnectionContext.Provider>
+        </EnvironmentBannerSlot.Provider>
       </div>
     </div>
   );

@@ -4,6 +4,7 @@ import type { TopicBackup } from "../gateway/listBackups";
 import type { BackupActionKind } from "../gateway/runBackupAction";
 import type { BackupActions } from "../gateway/startBackup";
 import styles from "./BackupList.module.css";
+import { useChangeLock } from "./ChangeLockContext";
 
 type TopicBackupActionsProps = {
   backup: TopicBackup;
@@ -26,6 +27,7 @@ const requested: Record<BackupActionKind, (topic: string) => string> = {
 };
 
 export function TopicBackupActions({ backup, gatewayUrl, actions, onChanged }: TopicBackupActionsProps) {
+  const lock = useChangeLock();
   const [pending, setPending] = useState(false);
   const [notice, setNotice] = useState("");
   const [failure, setFailure] = useState("");
@@ -56,11 +58,11 @@ export function TopicBackupActions({ backup, gatewayUrl, actions, onChanged }: T
     <>
       <div className={styles.actions}>
         {backup.state === "PAUSED" ? (
-          <button type="button" disabled={pending} onClick={() => void act("resume")}>Resume</button>
+          <button type="button" disabled={pending || lock.locked} title={lock.locked ? lock.notice : undefined} onClick={() => void act("resume")}>Resume</button>
         ) : (
-          <button type="button" disabled={pending} onClick={() => void act("pause")}>Pause</button>
+          <button type="button" disabled={pending || lock.locked} title={lock.locked ? lock.notice : undefined} onClick={() => void act("pause")}>Pause</button>
         )}
-        <button type="button" disabled={pending} onClick={() => void act("delete")}>Delete backup job</button>
+        <button type="button" disabled={pending || lock.locked} title={lock.locked ? lock.notice : undefined} onClick={() => void act("delete")}>Delete backup job</button>
       </div>
       {notice ? <p role="status">{notice}</p> : null}
       {failure ? <p role="alert">{failure}</p> : null}

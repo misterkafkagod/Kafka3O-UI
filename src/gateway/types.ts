@@ -4,6 +4,16 @@ export type GatewayEntry = {
   url: string;
   // Present only for clusters listed by the Console; the authoritative environment, never browser config.
   environment?: "" | "NON_PRODUCTION" | "PRODUCTION";
+  // Present only for clusters listed by the Console: the session's current role on the cluster.
+  effectiveRole?: "VIEWER" | "OPERATOR" | "ADMIN";
+  // The session's active Production emergency mode on the cluster, or null; undefined without a Console.
+  emergency?: EmergencyMode | null;
+};
+
+export type EmergencyMode = {
+  reason: string;
+  // ISO 8601 UTC; the server ends the mode at this instant.
+  expiresAt: string;
 };
 
 export type Broker = {

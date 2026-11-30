@@ -13,12 +13,15 @@ describe("parseConsoleSession", () => {
     expect(parseConsoleSession({ ...session, passwordHash: "must-not-escape" })).toEqual(session);
   });
 
-  it("accepts the additive authentication source without changing the preview contract", () => {
-    expect(parseConsoleSession({ ...session, authSource: "local" })).toEqual(session);
+  it("keeps the authentication source, which decides how emergency mode confirms identity", () => {
+    expect(parseConsoleSession(session)).toEqual(session);
+    expect(parseConsoleSession({ ...session, authSource: "local" })).toEqual({ ...session, authSource: "local" });
     expect(parseConsoleSession({ ...session, username: "cognito-user", authSource: "cognito" })).toEqual({
       ...session,
       username: "cognito-user",
+      authSource: "cognito",
     });
+    expect(() => parseConsoleSession({ ...session, authSource: "saml" })).toThrow();
   });
 
   it("keeps only the administration flags when the session check reports them", () => {

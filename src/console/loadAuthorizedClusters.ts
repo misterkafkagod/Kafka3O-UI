@@ -21,9 +21,20 @@ export async function loadAuthorizedClusters(fetchFn: typeof fetch, origin: stri
   }
   return body.clusters.map((entry: unknown) => {
     if (!isRecord(entry) || typeof entry.id !== "string" || !/^[A-Za-z0-9._-]{1,128}$/.test(entry.id) || entry.id === "." || entry.id === ".." || typeof entry.name !== "string" ||
-        (entry.environment !== "" && entry.environment !== "NON_PRODUCTION" && entry.environment !== "PRODUCTION")) {
+        (entry.environment !== "" && entry.environment !== "NON_PRODUCTION" && entry.environment !== "PRODUCTION") ||
+        (entry.effectiveRole !== "VIEWER" && entry.effectiveRole !== "OPERATOR" && entry.effectiveRole !== "ADMIN")) {
       throw new Error("The Console returned an invalid cluster list.");
     }
-    return { id: entry.id, name: entry.name, url: `${origin}/api/clusters/${entry.id}/gateway`, environment: entry.environment };
+    const emergency = entry.emergency;
+    if (emergency !== null && emergency !== undefined && (!isRecord(emergency) || emergency.clusterId !== entry.id ||
+        typeof emergency.reason !== "string" || emergency.reason === "" || typeof emergency.expiresAt !== "string" ||
+        !Number.isFinite(Date.parse(emergency.expiresAt)))) {
+      throw new Error("The Console returned an invalid cluster list.");
+    }
+    return {
+      id: entry.id, name: entry.name, url: `${origin}/api/clusters/${entry.id}/gateway`, environment: entry.environment,
+      effectiveRole: entry.effectiveRole,
+      emergency: isRecord(emergency) ? { reason: emergency.reason as string, expiresAt: emergency.expiresAt as string } : null,
+    };
   });
 }

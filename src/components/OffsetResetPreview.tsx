@@ -5,6 +5,7 @@ import type { OffsetResetPreview as Preview, OffsetResetTarget } from "../gatewa
 import type { ConsumerGroup } from "../gateway/types";
 import styles from "./OffsetResetPreview.module.css";
 import { ScrollableTableRegion } from "./ScrollableTableRegion";
+import { useChangeLock } from "./ChangeLockContext";
 
 type OffsetResetPreviewProps = {
   gatewayUrl: string;
@@ -17,6 +18,7 @@ type OffsetResetPreviewProps = {
 const targetLabels = { earliest: "Earliest", latest: "Latest", timestamp: "Date and time" } as const;
 
 export function OffsetResetPreview({ gatewayUrl, group, actions, onApplied }: OffsetResetPreviewProps) {
+  const lock = useChangeLock();
   const id = useId();
   const [topic, setTopic] = useState(group.topics[0] ?? "");
   const [kind, setKind] = useState<OffsetResetTarget["kind"]>("earliest");
@@ -121,7 +123,7 @@ export function OffsetResetPreview({ gatewayUrl, group, actions, onApplied }: Of
               </tbody>
             </table>
           </ScrollableTableRegion>
-          <button type="button" className={styles.apply} onClick={() => void applyPreview()} disabled={pending}>
+          <button type="button" className={styles.apply} onClick={() => void applyPreview()} disabled={pending || lock.locked} title={lock.locked ? lock.notice : undefined}>
             {pending ? "Applying..." : "Apply reset"}
           </button>
         </>

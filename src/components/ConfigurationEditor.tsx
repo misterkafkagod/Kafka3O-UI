@@ -10,6 +10,7 @@ import { GatewayErrorRecovery } from "./GatewayErrorRecovery";
 import { ScrollableTableRegion } from "./ScrollableTableRegion";
 import styles from "./KafkaAdministration.module.css";
 import { SettingInfo } from "./SettingInfo";
+import { useChangeLock } from "./ChangeLockContext";
 
 type Props = {
   gateway: GatewayEntry;
@@ -19,6 +20,7 @@ type Props = {
 };
 
 export function ConfigurationEditor({ gateway, resource, administration, ready = true }: Props) {
+  const lock = useChangeLock();
   const queryClient = useQueryClient();
   const resourceName = resource.kind === "topic" ? resource.name : String(resource.id);
   const { data, isPending, isError, error, refetch } = useQuery({
@@ -135,7 +137,7 @@ export function ConfigurationEditor({ gateway, resource, administration, ready =
       {uncertain ? <p>Refresh configuration successfully before submitting another change.</p> : null}
       {selected && !isError ? (
         <form ref={formRef} tabIndex={-1} aria-label={`Edit ${selected.name}`} onSubmit={(event) => void submit(event)} className={styles.form}>
-          <fieldset disabled={pending || uncertain || !ready}>
+          <fieldset disabled={pending || uncertain || !ready || lock.locked} title={lock.locked ? lock.notice : undefined}>
             <legend>Change {selected.name}</legend>
             <p>Type: {selected.type.toLowerCase()}. Kafka validates the value before it is applied.</p>
             <label>Operation
@@ -174,7 +176,7 @@ export function ConfigurationEditor({ gateway, resource, administration, ready =
                     <td>{entry.source.replaceAll("_", " ").toLowerCase()}</td>
                     <td className={styles.access}>
                       {entry.sensitive ? "Sensitive" : entry.readOnly ? "Read-only" : (
-                        <button type="button" disabled={pending || uncertain || !ready} aria-label={`Edit ${entry.name}`} onClick={(event) => edit(entry, event.currentTarget)}>Edit</button>
+                        <button type="button" disabled={pending || uncertain || !ready || lock.locked} title={lock.locked ? lock.notice : undefined} aria-label={`Edit ${entry.name}`} onClick={(event) => edit(entry, event.currentTarget)}>Edit</button>
                       )}
                     </td>
                   </tr>

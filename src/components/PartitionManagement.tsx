@@ -9,6 +9,7 @@ import { ErrorWithRetry } from "./ErrorWithRetry";
 import { GatewayErrorRecovery } from "./GatewayErrorRecovery";
 import { ScrollableTableRegion } from "./ScrollableTableRegion";
 import styles from "./KafkaAdministration.module.css";
+import { useChangeLock } from "./ChangeLockContext";
 
 type Props = {
   gateway: GatewayEntry;
@@ -21,6 +22,7 @@ type Props = {
 };
 
 export function PartitionManagement({ gateway, detail, brokers, administration, refreshTopic, refreshCluster, ready }: Props) {
+  const lock = useChangeLock();
   const queryClient = useQueryClient();
   const [count, setCount] = useState(String(detail.partitions.length + 1));
   const [partitionID, setPartitionID] = useState(String(detail.partitions[0]?.id ?? ""));
@@ -137,7 +139,7 @@ export function PartitionManagement({ gateway, detail, brokers, administration, 
       ) : null}
       {uncertain ? <p>Refresh the topic and reassignment status successfully before submitting another change.</p> : null}
       <form aria-label="Increase partitions" className={styles.form} onSubmit={increase} noValidate>
-        <fieldset disabled={pending || uncertain || !ready}>
+        <fieldset disabled={pending || uncertain || !ready || lock.locked} title={lock.locked ? lock.notice : undefined}>
           <legend>Increase partition count</legend>
           <p>Current count: {detail.partitions.length}</p>
           <label>Desired total partitions
@@ -161,7 +163,7 @@ export function PartitionManagement({ gateway, detail, brokers, administration, 
             </ScrollableTableRegion>
           )}
       <form aria-label="Change replica placement" className={styles.form} onSubmit={reassign} noValidate>
-        <fieldset disabled={pending || uncertain || !ready || status.isPending || status.isError || detail.partitions.length === 0}>
+        <fieldset title={lock.locked ? lock.notice : undefined} disabled={lock.locked || pending || uncertain || !ready || status.isPending || status.isError || detail.partitions.length === 0}>
           <legend>Manual replica placement</legend>
           <p>Available broker IDs: {brokers.map((broker) => broker.id).sort((a, b) => a - b).join(", ") || "none"}.</p>
           {brokers.length === 1 ? <p>This cluster has one broker; replication across brokers requires at least two.</p> : null}

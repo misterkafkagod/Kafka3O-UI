@@ -14,6 +14,7 @@ import type { GatewayEntry } from "../gateway/types";
 import { useClusterStatus } from "../hooks/useClusterStatus";
 import { useGatewayConfig } from "../hooks/useGatewayConfig";
 import { useTopicDetail } from "../hooks/useTopicDetail";
+import { ClusterChangeAccess } from "../components/ClusterChangeAccess";
 
 type Props = {
   loadGatewayConfig: LoadGatewayConfig;
@@ -64,5 +65,9 @@ export function TopicAdministrationPage({ loadGatewayConfig, getCluster, getTopi
   const gateway = findGatewayById(gateways, gatewayId);
   if (!gateway) return <ClusterNotFound gatewayId={gatewayId} />;
   if (topicName === undefined) return <main><h2>Topic not found</h2><Link to={`/clusters/${encodeURIComponent(gateway.id)}/topics`}>Back to topics</Link></main>;
-  return <TopicAdministration gateway={gateway} topicName={topicName} getCluster={getCluster} getTopicDetail={getTopicDetail} administration={administration} statusRefreshMs={statusRefreshMs} />;
+  return (
+    <ClusterChangeAccess gateway={gateway}>
+      <TopicAdministration gateway={gateway} topicName={topicName} getCluster={getCluster} getTopicDetail={getTopicDetail} administration={administration} statusRefreshMs={statusRefreshMs} />
+    </ClusterChangeAccess>
+  );
 }

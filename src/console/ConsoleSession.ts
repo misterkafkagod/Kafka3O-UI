@@ -10,6 +10,8 @@ export type ConsoleSession = {
   absoluteExpiresAt: string;
   // Reported by the session check only; undefined after sign-in until the session is inspected.
   administration?: ConsoleAdministration;
+  // How the session signed in, when the Console reports it; emergency mode confirms identity the same way.
+  authSource?: "local" | "cognito";
 };
 
 export type ConsoleSessionOperation =

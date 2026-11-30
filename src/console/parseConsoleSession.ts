@@ -24,11 +24,16 @@ export function parseConsoleSession(value: unknown): ConsoleSession {
     }
     administration = { access: flags.access, audit: flags.audit };
   }
+  const source = value.authSource;
+  if (source !== undefined && source !== "local" && source !== "cognito") {
+    throw new ConsoleSessionError("invalid_response");
+  }
   return {
     accountId: value.accountId,
     username: value.username,
     mustChangePassword: value.mustChangePassword,
     absoluteExpiresAt: value.absoluteExpiresAt,
     ...(administration ? { administration } : {}),
+    ...(source ? { authSource: source } : {}),
   };
 }
