@@ -496,7 +496,7 @@ M6–M8 preserve existing routes, gateway contracts, exact offsets, bounded read
     - Demo: with the Console API, a local ADMIN enables emergency mode on Production with a reason and the password, a topic create on Production then succeeds and is audited with the reason; without it, or after ending it, the create is refused with `emergency_mode_required`; a wrong password is refused and audited.
   - **P131** F72-B1, F72-B2, F72-B4 · Emergency mode in the UI — Covers: F72-AC1, F72-AC2, F72-AC4 · Status: Done
     - Demo: on Kafka B the Production label shows and every change control is disabled; "Enable emergency mode" asks for the reason and password, the label then reads "Production · Emergency mode" with the time left and changes work without asking for a reason; "End emergency mode" locks them again.
-  - **P132** F72-B3 · Confirm a Cognito ADMIN again with Cognito — Covers: F72-AC3 · Status: Planned
+  - **P132** F72-B3 · Confirm a Cognito ADMIN again with Cognito — Covers: F72-AC3 · Status: Done
     - Demo: a Cognito ADMIN enables emergency mode, Cognito asks for the password again, and the cluster returns in emergency mode; a different Cognito user or a cancel leaves it off.
   - **P133** F72 · Emergency mode live on EKS-D — Covers: F72-AC1–AC6 live · Status: Planned
     - Demo: the P130–P132 demos pass at `http://localhost:5173` with the local admin and the Cognito test admin; the viewer sees the label and a disabled button.

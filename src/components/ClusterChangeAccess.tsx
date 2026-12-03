@@ -5,7 +5,7 @@ import type { GatewayEntry } from "../gateway/types";
 import { EmergencyModeError, describeEmergencyModeError } from "../console/emergencyModeClient";
 import { useNow } from "../hooks/useNow";
 import { ChangeLockContext, productionReadOnlyNotice } from "./ChangeLockContext";
-import { EmergencyModeContext } from "./EmergencyModeContext";
+import { EmergencyModeContext, type EmergencyConfirmation } from "./EmergencyModeContext";
 import { EnvironmentBannerSlot } from "./EnvironmentBannerSlot";
 import styles from "./ClusterChangeAccess.module.css";
 
@@ -15,7 +15,10 @@ type ClusterChangeAccessProps = {
 };
 
 const adminOnlyNotice = "Only an ADMIN of this cluster can enable emergency mode.";
-const cognitoNotice = "Signing in again with Cognito is not available yet.";
+const cognitoNotice = "Signing in again with Cognito is not available.";
+
+// Each Cognito confirmation the browser returned with is reported once per page load, not again on every visit.
+const reportedConfirmations = new WeakSet<EmergencyConfirmation>();
 
 // formatTimeLeft shows minutes and seconds, rounding down so zero is reached exactly when the server ends the mode.
 export function formatTimeLeft(milliseconds: number): string {
@@ -49,9 +52,26 @@ export function ClusterChangeAccess({ gateway, children }: ClusterChangeAccessPr
     if (expired) void queryClient.invalidateQueries({ queryKey: ["config"] });
   }, [expired, queryClient]);
 
+  // Coming back from Cognito: the Console decides whether emergency mode is on, then the cluster list is read again.
+  const confirmation = access?.confirmation?.clusterId === gateway.id ? access.confirmation : undefined;
+  const [confirming, setConfirming] = useState(() => confirmation !== undefined && !reportedConfirmations.has(confirmation));
+  useEffect(() => {
+    if (!confirmation || reportedConfirmations.has(confirmation)) return;
+    reportedConfirmations.add(confirmation);
+    setConfirming(true);
+    confirmation.result.then(
+      () => setError(null),
+      (caught: unknown) => setError(caught instanceof EmergencyModeError ? caught.message : describeEmergencyModeError("reauthentication_failed")),
+    ).finally(() => {
+      setConfirming(false);
+      void queryClient.invalidateQueries({ queryKey: ["config"] });
+    });
+  }, [confirmation, queryClient]);
+
   const admin = gateway.effectiveRole === "ADMIN";
-  const canEnable = access !== undefined && admin && access.authSource === "local";
-  const disabledReason = !admin ? adminOnlyNotice : access?.authSource === "cognito" ? cognitoNotice : undefined;
+  const cognito = access?.authSource === "cognito";
+  const canEnable = access !== undefined && admin && !confirming && (!cognito || access.continueToCognito !== undefined);
+  const disabledReason = !admin ? adminOnlyNotice : cognito && access?.continueToCognito === undefined ? cognitoNotice : undefined;
 
   const end = async () => {
     if (!access || ending) return;
@@ -95,11 +115,21 @@ export function ClusterChangeAccess({ gateway, children }: ClusterChangeAccessPr
           </>
         )}
       </div>
+      {confirming && <p role="status" className={styles.notice}>Confirming your identity with Cognito…</p>}
       {dialog && !active && access && (
-        <EnableEmergencyMode gateway={gateway} onCancel={() => setDialog(false)} onEnabled={async () => {
-          setDialog(false);
-          await queryClient.invalidateQueries({ queryKey: ["config"] });
-        }} enable={(reason, password) => access.client.enable(gateway.id, reason, password)} />
+        <EnableEmergencyMode gateway={gateway} onCancel={() => setDialog(false)} confirmWith={cognito && access.continueToCognito
+          ? {
+            kind: "cognito",
+            start: async (reason) => access.continueToCognito?.(gateway.id, await access.client.startCognito(gateway.id, reason)),
+          }
+          : {
+            kind: "password",
+            enable: (reason, password) => access.client.enable(gateway.id, reason, password),
+            onEnabled: async () => {
+              setDialog(false);
+              await queryClient.invalidateQueries({ queryKey: ["config"] });
+            },
+          }} />
       )}
       {error && <p role="alert" className={styles.error}>{error}</p>}
     </section>
@@ -116,18 +146,20 @@ export function ClusterChangeAccess({ gateway, children }: ClusterChangeAccessPr
 
 type EnableEmergencyModeProps = {
   gateway: GatewayEntry;
-  enable: (reason: string, password: string) => Promise<void>;
-  onEnabled: () => Promise<void>;
+  // A local account confirms its password here; a Cognito user is sent to Cognito to sign in again instead.
+  confirmWith: { kind: "password"; enable: (reason: string, password: string) => Promise<void>; onEnabled: () => Promise<void> } |
+    { kind: "cognito"; start: (reason: string) => Promise<void> };
   onCancel: () => void;
 };
 
-function EnableEmergencyMode({ gateway, enable, onEnabled, onCancel }: EnableEmergencyModeProps) {
+function EnableEmergencyMode({ gateway, confirmWith, onCancel }: EnableEmergencyModeProps) {
   const [reason, setReason] = useState("");
   const [password, setPassword] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const reasonId = useId();
   const passwordId = useId();
+  const cognito = confirmWith.kind === "cognito";
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -136,16 +168,21 @@ function EnableEmergencyMode({ gateway, enable, onEnabled, onCancel }: EnableEme
       setError(describeEmergencyModeError("invalid_change_reason"));
       return;
     }
-    if (password === "") {
+    if (!cognito && password === "") {
       setError("Enter your password to confirm it is you.");
       return;
     }
     setPending(true);
     setError(null);
     try {
-      await enable(reason, password);
+      if (confirmWith.kind === "cognito") {
+        // Stays pending: the page is leaving for Cognito.
+        await confirmWith.start(reason);
+        return;
+      }
+      await confirmWith.enable(reason, password);
       setPassword("");
-      await onEnabled();
+      await confirmWith.onEnabled();
     } catch (caught) {
       setPassword("");
       setError(caught instanceof EmergencyModeError ? caught.message : describeEmergencyModeError("unavailable"));
@@ -156,16 +193,23 @@ function EnableEmergencyMode({ gateway, enable, onEnabled, onCancel }: EnableEme
   return (
     <form aria-label={`Enable emergency mode on ${gateway.name}`} className={styles.dialog} onSubmit={(event) => void submit(event)} noValidate>
       <p>
-        For 30 minutes you can change {gateway.name}. Each change is audited with this reason. Enter your password to confirm it is you.
+        For 30 minutes you can change {gateway.name}. Each change is audited with this reason.{" "}
+        {cognito ? "You will sign in again at Cognito to confirm it is you." : "Enter your password to confirm it is you."}
       </p>
       <fieldset disabled={pending} className={styles.fields}>
         <label htmlFor={reasonId}>Reason</label>
         <textarea id={reasonId} value={reason} maxLength={512} rows={2} required onChange={(event) => setReason(event.target.value)} />
-        <label htmlFor={passwordId}>Password</label>
-        <input id={passwordId} type="password" autoComplete="current-password" value={password} required
-          onChange={(event) => setPassword(event.target.value)} />
+        {!cognito && (
+          <>
+            <label htmlFor={passwordId}>Password</label>
+            <input id={passwordId} type="password" autoComplete="current-password" value={password} required
+              onChange={(event) => setPassword(event.target.value)} />
+          </>
+        )}
         <div className={styles.actions}>
-          <button type="submit">{pending ? "Confirming…" : "Enable emergency mode"}</button>
+          <button type="submit">
+            {cognito ? (pending ? "Opening Cognito…" : "Continue to Cognito") : (pending ? "Confirming…" : "Enable emergency mode")}
+          </button>
           <button type="button" onClick={onCancel}>Cancel</button>
         </div>
       </fieldset>

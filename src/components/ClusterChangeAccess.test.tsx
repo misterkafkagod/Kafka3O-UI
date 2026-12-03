@@ -13,7 +13,11 @@ const prod: GatewayEntry = { id: "prod", name: "Prod", url: "https://c.example/a
   effectiveRole: "ADMIN", emergency: null };
 
 function client(overrides: Partial<EmergencyModeClient> = {}): EmergencyModeClient {
-  return { enable: vi.fn(async () => undefined), end: vi.fn(async () => undefined), ...overrides };
+  return {
+    enable: vi.fn(async () => undefined), end: vi.fn(async () => undefined),
+    startCognito: vi.fn(async () => "https://login.example/oauth2/authorize?prompt=login"), completeCognito: vi.fn(async () => undefined),
+    ...overrides,
+  };
 }
 
 function renderAccess(gateway: GatewayEntry, access: EmergencyModeAccess | undefined, queryClient = new QueryClient()) {
@@ -137,7 +141,7 @@ describe("ClusterChangeAccess", () => {
     slot.remove();
   });
 
-  it("lets only an ADMIN with a local sign-in enable it", () => {
+  it("lets only an ADMIN enable it", () => {
     const { unmount } = renderAccess({ ...prod, effectiveRole: "VIEWER" }, { client: client(), authSource: "local" });
     const viewerButton = screen.getByRole("button", { name: "Enable emergency mode" });
     expect(viewerButton.matches(":disabled")).toBe(true);
@@ -145,7 +149,63 @@ describe("ClusterChangeAccess", () => {
     unmount();
     renderAccess(prod, { client: client(), authSource: "cognito" });
     expect(screen.getByRole("button", { name: "Enable emergency mode" }).matches(":disabled")).toBe(true);
-    expect(screen.getByRole("region", { name: "Prod environment" }).textContent).toContain("Signing in again with Cognito is not available yet.");
+    expect(screen.getByRole("region", { name: "Prod environment" }).textContent).toContain("Signing in again with Cognito is not available.");
+  });
+
+  it("sends a Cognito ADMIN to Cognito with the reason and no password", async () => {
+    const user = userEvent.setup();
+    const api = client();
+    const continueToCognito = vi.fn();
+    renderAccess(prod, { client: api, authSource: "cognito", continueToCognito });
+    await user.click(screen.getByRole("button", { name: "Enable emergency mode" }));
+    const form = screen.getByRole("form", { name: "Enable emergency mode on Prod" });
+    expect(form.textContent).toContain("You will sign in again at Cognito to confirm it is you.");
+    expect(screen.queryByLabelText("Password")).toBeNull();
+    await user.type(screen.getByLabelText("Reason"), "Broker disk full");
+    await user.click(screen.getByRole("button", { name: "Continue to Cognito" }));
+    expect(api.startCognito).toHaveBeenCalledWith("prod", "Broker disk full");
+    expect(continueToCognito).toHaveBeenCalledWith("prod", "https://login.example/oauth2/authorize?prompt=login");
+    expect(screen.getByRole("button", { name: "Opening Cognito…" }).matches(":disabled")).toBe(true);
+  });
+
+  it("shows why Cognito could not be started", async () => {
+    const user = userEvent.setup();
+    const api = client({ startCognito: vi.fn(async () => { throw new EmergencyModeError("sso_unavailable"); }) });
+    const continueToCognito = vi.fn();
+    renderAccess(prod, { client: api, authSource: "cognito", continueToCognito });
+    await user.click(screen.getByRole("button", { name: "Enable emergency mode" }));
+    await user.type(screen.getByLabelText("Reason"), "Broker disk full");
+    await user.click(screen.getByRole("button", { name: "Continue to Cognito" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("Cognito sign-in is unavailable. Try again later.");
+    expect(continueToCognito).not.toHaveBeenCalled();
+  });
+
+  it("reports the outcome of coming back from Cognito once, on that cluster only", async () => {
+    let fail: (error: unknown) => void = () => undefined;
+    const result = new Promise<void>((_, reject) => { fail = reject; });
+    result.catch(() => undefined);
+    const confirmation = { clusterId: "prod", result };
+    const queryClient = new QueryClient();
+    const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+    const access = { client: client(), authSource: "cognito" as const, continueToCognito: vi.fn(), confirmation };
+    const { unmount } = renderAccess(prod, access, queryClient);
+    expect(screen.getByRole("status").textContent).toBe("Confirming your identity with Cognito…");
+    expect(screen.getByRole("button", { name: "Enable emergency mode" }).matches(":disabled")).toBe(true);
+    await act(async () => { fail(new EmergencyModeError("reauthentication_failed")); });
+    expect((await screen.findByRole("alert")).textContent).toBe("Identity could not be confirmed again; emergency mode is off.");
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["config"] });
+    unmount();
+    renderAccess(prod, access);
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("does not report another cluster's Cognito confirmation", () => {
+    renderAccess(prod, { client: client(), authSource: "cognito", continueToCognito: vi.fn(),
+      confirmation: { clusterId: "other", result: new Promise<void>(() => undefined) } });
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getByRole("button", { name: "Enable emergency mode" }).matches(":disabled")).toBe(false);
   });
 });
 

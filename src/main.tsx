@@ -16,7 +16,7 @@ import type { ConsoleAuditClient } from "./console/ConsoleAudit";
 import { buildAuditQuery } from "./console/buildAuditQuery";
 import { listAuditEvents } from "./console/listAuditEvents";
 import type { ConsoleSessionClient, ConsoleSessionTransport } from "./console/ConsoleSession";
-import type { ConsoleBrowser, ConsoleSsoClient, ConsoleSsoTransport } from "./console/ConsoleSso";
+import { cognitoCallbackPath, type ConsoleBrowser, type ConsoleSsoClient, type ConsoleSsoTransport } from "./console/ConsoleSso";
 import { changeGroupMapping } from "./console/changeGroupMapping";
 import { changeLocalPassword } from "./console/changeLocalPassword";
 import { changeRoleGrant } from "./console/changeRoleGrant";
@@ -66,8 +66,9 @@ import type { GatewayWriteRequest } from "./gateway/GatewayWriteRequest";
 import type { GatewayEntry } from "./gateway/types";
 import { searchTopicMessages } from "./gateway/searchTopicMessages";
 import { setGatewayToken } from "./gateway/setGatewayToken";
-import { createEmergencyModeClient } from "./console/emergencyModeClient";
-import { EmergencyModeContext, type EmergencyModeAccess } from "./components/EmergencyModeContext";
+import { createEmergencyModeClient, EmergencyModeError } from "./console/emergencyModeClient";
+import { rememberEmergencyReturn, takeEmergencyReturn, type EmergencyReturn } from "./console/emergencyReturn";
+import { EmergencyModeContext, type EmergencyConfirmation, type EmergencyModeAccess } from "./components/EmergencyModeContext";
 
 const gatewayTimeoutMs = 5000;
 const securedTimeoutMs = 8000;
@@ -104,6 +105,22 @@ const consoleSso: ConsoleSsoClient = {
   complete: (query) => completeCognitoSignIn(ssoTransport, browserLocks, query),
   signOut: () => signOutConsoleSso(ssoTransport, browserLocks),
 };
+// A browser coming back from Cognito to enable emergency mode (F72-B3) goes back to its cluster page instead of
+// completing a sign-in. The callback query is posted once, by the first secured render, and never kept or shown.
+let emergencyReturn: EmergencyReturn | null = null;
+let emergencyCallbackQuery = "";
+let emergencyConfirmation: EmergencyConfirmation | undefined;
+if (import.meta.env.VITE_KAFKA3O_CONSOLE_SECURED === "true" && window.location.pathname === cognitoCallbackPath) {
+  try {
+    emergencyReturn = takeEmergencyReturn(window.sessionStorage);
+  } catch {
+    emergencyReturn = null;
+  }
+  if (emergencyReturn) {
+    emergencyCallbackQuery = window.location.search;
+    window.history.replaceState(null, "", emergencyReturn.path);
+  }
+}
 const consoleBrowser: ConsoleBrowser = {
   path: window.location.pathname,
   query: window.location.search,
@@ -204,9 +221,24 @@ function securedApp(sessionEnded: () => void, chrome: SecuredAppChrome) {
   const write: GatewayWrite = (gatewayUrl) => (url, request) =>
     fetchConsoleGatewayJson(window.fetch.bind(window), origin, () => document.cookie, gatewayUrl, url, securedTimeoutMs, ended, request);
   // Production changes need emergency mode (F72): the cluster pages lock them until it is on.
+  const client = createEmergencyModeClient(window.fetch.bind(window), origin, () => document.cookie, ended);
+  if (emergencyReturn && !emergencyConfirmation) {
+    emergencyConfirmation = { clusterId: emergencyReturn.clusterId, result: client.completeCognito(emergencyReturn.clusterId, emergencyCallbackQuery) };
+    // The cluster page reports the outcome; this only keeps an unvisited page from logging an unhandled rejection.
+    emergencyConfirmation.result.catch(() => undefined);
+  }
   const emergency: EmergencyModeAccess = {
-    client: createEmergencyModeClient(window.fetch.bind(window), origin, () => document.cookie, ended),
+    client,
     authSource: chrome.authSource,
+    continueToCognito: (clusterId, authorizationUrl) => {
+      try {
+        rememberEmergencyReturn(window.sessionStorage, { clusterId, path: window.location.pathname + window.location.search });
+      } catch {
+        throw new EmergencyModeError("unavailable");
+      }
+      window.location.assign(authorizationUrl);
+    },
+    confirmation: emergencyConfirmation,
   };
   return gatewayApp(read, write, securedCredentials, loadClusters, chrome, emergency);
 }
