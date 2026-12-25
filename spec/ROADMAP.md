@@ -510,7 +510,13 @@ M6–M8 preserve existing routes, gateway contracts, exact offsets, bounded read
 - **Goal:** The Go server in Kafka3O-UI replaces the secured front on EKS-D: it serves the React build, relays the Console API, and adds the production security baseline (headers, origin and CSRF checks, TLS rules, logging, container image). Users see no change. The Console and Gateway move to Go 1.26.12, the version the pipeline accepts, and fix the 4 called module vulnerabilities `govulncheck` found on 2026-12-25 (go-jose v4.1.4 → v4.1.9 in the Console's Cognito token check: GO-2026-6810, -6812, -6813; otel/trace v1.44.0 → v1.48.0: GO-2026-6974). Go 1.26 security support ends when Go 1.28 is released (expected February 2027).
 - **Approved direction (2026-12-25):** Go-only pipeline, templ, secured mode only, server in Kafka3O-UI, page-by-page replacement, Presenter/Decorator/Strategy/Post-Redirect-Get, security first for a real production environment.
 - **Discovery:** `htmx-strict-csp` (htmx 2.0.11 under the F73-AC3 policy), `go-console-cognito-flow` (Cognito sign-in and emergency re-authentication as server-side navigations without Web Locks, failing closed across tabs).
-- **Phases:** to be broken down with the task planner.
+- **Decision (2026-12-25):** outside the port-forward the Go server is reached over TLS on the pod (Secret `kafka3o-ui-tls`); the reverse proxy connects with HTTPS. Plain HTTP stays on 127.0.0.1 only.
+- **Phases:** (tasks in [TASKS.md](./TASKS.md))
+  - **P134** · Console and Gateway on Go 1.26.12 with no called vulnerabilities — Covers: M26 goal · Status: Planned
+  - **P135** · Go console server: configuration, listeners and the security baseline — Covers: F73-AC3, AC7, AC8, AC10 · Status: Planned
+  - **P136** · React build and Console API relay behind the Go server — Covers: F73-AC1 (route table), AC3, AC10 · Status: Planned
+  - **P137** · Discovery: htmx under the strict CSP — Discovery: htmx-strict-csp · Status: Planned
+  - **P138** · Go server live on EKS-D in place of the front, and the Cognito discovery — Covers: F73-AC1, AC3, AC7, AC8, AC10 live · Discovery: go-console-cognito-flow · Status: Planned
 
 ### M27 — Sign in, shell and cluster overview in Go
 - **Status:** Planned

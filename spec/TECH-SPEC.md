@@ -240,7 +240,7 @@ The existing conventions above (one action per file, Go naming, injection, compo
 
 ### Additional design patterns
 - **Presenter (view models):** `internal/present/present_<page>.go` turns repository results into the view-model types in `internal/view/`. templ components receive only view models, so they hold no logic and are tested with plain values. All formatting (exact decimal offsets, times, lag, sizes, statuses as text) happens in presenters and is unit-tested.
-- **Decorator (middleware):** `internal/middleware/`, one concern each, wrapped in this fixed order in the composition root: recover panic → request ID → request log → security headers → cross-origin protection (`http.CrossOriginProtection` with the configured console origins) → CSRF token → request timeout → session → handler. The order is covered by a test.
+- **Decorator (middleware):** `internal/middleware/`, one concern each, wrapped in this fixed order in the composition root: recover panic → request ID → request log → security headers → known host (the front's Host/Origin pairing) → cross-origin protection (`http.CrossOriginProtection` with the configured console origins) → CSRF token → request timeout → session → handler. The order is covered by a test.
 - **Strategy:** `internal/format/`: `ValueFormat` (text, JSON, Base64; F5/F69) picked by the user's Format choice, and `MetricsExport` (CSV, JSON; F53) picked by the download. Each strategy is its own file and test.
 - **Post/Redirect/Get:** every change is a `POST` handler that validates input, calls exactly one repository change and answers `303 See Other`. The outcome (success, refusal with its message, or "may have been applied") goes into a single-use flash entry held in memory: random 128-bit ID, bound to a SHA-256 of the session cookie, expiring after 60 seconds, holding no credentials. The result page reads and deletes it. After a restart, or once read, the page says "This result is no longer available; check the current state." Input the server rejects before calling the Console re-renders the form with 422 and sends nothing.
 
@@ -263,11 +263,12 @@ Kafka3O-UI/
 ├── go.mod                                  # module github.com/misterkafkagod/Kafka3O-UI, go 1.26.12
 ├── cmd/kafka3o-ui/main.go                  # composition root: config, adapters, middleware order, routes
 ├── internal/
-│   ├── config/                             # config.go (DTO), load_config.go, validate_listen.go
+│   ├── config/                             # config.go (DTO), load_config.go, validate_listen.go, parse_public_origins.go, parse_console_origin.go
 │   ├── session/                            # credentials.go (DTO), read_credentials.go
 │   ├── repository/                         # topic_repository.go (interfaces), list_topics.go (operation interface) …
 │   ├── domain/                             # cluster.go, topic.go, message.go … (DTOs)
-│   ├── console/                            # Console adapter: send_console_request.go, decode_problem.go,
+│   ├── console/                            # Console adapter: new_console_transport.go, load_console_roots.go,
+│   │                                       #   console_only_round_tripper.go, send_console_request.go, decode_problem.go,
 │   │                                       #   list_topics.go, create_topic.go … (one operation per file)
 │   ├── usecase/                            # show_topic.go, create_topic.go … (orchestration only)
 │   ├── present/                            # present_cluster_overview.go, present_topic.go …
@@ -275,12 +276,12 @@ Kafka3O-UI/
 │   ├── format/                             # value_format.go, format_text.go, format_json.go, format_base64.go,
 │   │                                       #   metrics_export.go, export_csv.go, export_json.go
 │   ├── middleware/                         # recover_panic.go, request_id.go, request_log.go, security_headers.go,
-│   │                                       #   cross_origin.go, require_csrf.go, request_timeout.go, require_session.go
+│   │                                       #   require_known_host.go, cross_origin.go, require_csrf.go, request_timeout.go, require_session.go
 │   ├── flash/                              # put_flash.go, take_flash.go (in-memory, single use, 60 s)
 │   ├── route/                              # topic_path.go, message_path.go … (safe link builders)
-│   ├── handler/                            # get_cluster_overview.go, get_topic.go, post_create_topic.go …
+│   ├── handler/                            # render_error_page.go, get_static_file.go, get_cluster_overview.go, get_topic.go, post_create_topic.go …
 │   ├── relay/                              # relay_console_api.go, serve_react_build.go (both removed in M32)
-│   └── server/                             # new_server.go, listen.go
+│   └── server/                             # new_server.go, listen.go, new_handler.go (middleware order), new_routes.go
 ├── web/
 │   ├── components/                         # shell.templ, cluster_card.templ … + generated *_templ.go
 │   ├── pages/                              # cluster_overview.templ, topic.templ … + generated *_templ.go
