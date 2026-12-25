@@ -357,7 +357,8 @@ validation; any↔`[B]`. Mark by editing the Status line of the task.
 - **Other validation:** running it twice leaves the first Secret unchanged (same `resourceVersion`). `openssl x509 -noout -text` on the issued certificate shows the expected SANs, `serverAuth` only, and a lifetime of at most 397 days. The CA key is not in the Secret.
 
 ## T138.2: Deployment uses `kafka3o-ui`
-- **Status:** [ ] UNIMPLEMENTED
+- **Status:** [B] BLOCKED
+- **Blocked by:** T134.3 (SSH to eksd-01 with a verified host key, then the Go 1.26.12 deployment) and T138.1 (the Secret, made on the node).
 - **Behaviors covered:** F73-B1, F73-B3, F73-B8, F73-B10 live
 - **Files to create:** Kafka3O-UI `deploy/Dockerfile` (`golang:1.26.12` build, `gcr.io/distroless/static-debian12:nonroot` runtime, read-only root filesystem, non-root)
 - **Files to alter:** Kafka3O-Gateway `deploy/kubernetes/secured-test/deployment.yaml`, `service.yaml`, `deploy.sh`, `README.md`, `NEW-ENVIRONMENT.md`:
@@ -381,7 +382,8 @@ validation; any↔`[B]`. Mark by editing the Status line of the task.
 - **Other validation:** Trivy shows 0 critical or high findings, recorded with its version and date in TECH-SPEC. `go version -m` on the binary shows `go1.26.12` and the module list matches `go.mod`.
 
 ## T138.3: Live demo and removal of the old front
-- **Status:** [ ] UNIMPLEMENTED
+- **Status:** [B] BLOCKED
+- **Blocked by:** T138.2.
 - **Behaviors covered:** F73-AC1 (React pages unchanged behind Go), F73-AC3, F73-AC7, F73-AC8, F73-AC10 live
 - **Files to create:** —
 - **Files to alter:** Kafka3O-Gateway: delete `deploy/kubernetes/secured-test/front/` (its tests were ported in T135.2 and T136). Kafka3O-UI `spec/phases/138-go-server-live.md` (review), `spec/ROADMAP.md` (M26 status)
@@ -407,7 +409,8 @@ validation; any↔`[B]`. Mark by editing the Status line of the task.
 - **Other validation:** `grep -rn "kafka3o-secured-front" Kafka3O-Gateway` finds only the rollback notes.
 
 ## T138.4: Discovery `go-console-cognito-flow`
-- **Status:** [ ] UNIMPLEMENTED
+- **Status:** [B] BLOCKED
+- **Blocked by:** T138.2 (the Go server live on EKS-D); it also needs a Cognito test user signed in by the user in the browser.
 - **Behaviors covered:** prepares F27-B2, F72-B3 and TECH-SPEC security design item 5 for M27/M30
 - **Files to create:** `spec/discovery/go-console-cognito-flow.md`
 - **Files to alter:** `spec/TECH-SPEC.md` (the Cognito recipe for server-side navigation, per the findings)
