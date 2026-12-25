@@ -3,7 +3,7 @@
 ## Vision
 Kafka3O is a multi-cluster Kafka console for developers and operators: one web UI (Kafka3O-UI) shows every cluster side by side — health, topics, messages, consumer lag. Each cluster is fronted by its own small, stateless gateway (Kafka3O-Gateway) that owns the broker connection and credentials close to that cluster; the browser never talks to Kafka directly.
 
-The console should be comfortable for dense technical data, easy to navigate, and explicit about connection problems and write outcomes. M6–M8 turn the existing functional pages into a consistent, accessible operator interface without changing the gateway API or the completed M1–M5 behavior. M9 extends the gateway and UI with explicitly confirmed Kafka configuration and partition administration. M10 adds local/Cognito login, global and per-cluster authorization, Production safeguards, and an attributable audit trail. M11 simplifies signed-in navigation and lets each user tailor the console's appearance for comfort and readability, without weakening the accessibility baseline. M12 lets operators fix stuck consumers and operate Kafka Connect from the console, under the same roles, Production rules and audit as every other write. M13 adds topic backups to S3-compatible storage through Kafka Connect, with restores into the original topic. M14 turns consumer groups into a list with one page per group, and M15 adds a per-cluster Metrics tab with what Kafka itself reports, exportable as a download and for Prometheus. M16 moves backup setup and restores onto the topic page, with a few backup settings and restores limited to a time range or chosen partitions. M17 adds the metrics most worth alerting on: consumer lag per group, controller quorum and leader balance, and Kafka Connect and backup health. M18–M22 add `kafka3o`, a command-line client (Kafka3O-cli) that gives the UI's information and actions in a terminal across every cluster the user may access, as tables for people and JSON for scripts.
+The console should be comfortable for dense technical data, easy to navigate, and explicit about connection problems and write outcomes. M6–M8 turn the existing functional pages into a consistent, accessible operator interface without changing the gateway API or the completed M1–M5 behavior. M9 extends the gateway and UI with explicitly confirmed Kafka configuration and partition administration. M10 adds local/Cognito login, global and per-cluster authorization, Production safeguards, and an attributable audit trail. M11 simplifies signed-in navigation and lets each user tailor the console's appearance for comfort and readability, without weakening the accessibility baseline. M12 lets operators fix stuck consumers and operate Kafka Connect from the console, under the same roles, Production rules and audit as every other write. M13 adds topic backups to S3-compatible storage through Kafka Connect, with restores into the original topic. M14 turns consumer groups into a list with one page per group, and M15 adds a per-cluster Metrics tab with what Kafka itself reports, exportable as a download and for Prometheus. M16 moves backup setup and restores onto the topic page, with a few backup settings and restores limited to a time range or chosen partitions. M17 adds the metrics most worth alerting on: consumer lag per group, controller quorum and leader balance, and Kafka Connect and backup health. M18–M22 add `kafka3o`, a command-line client (Kafka3O-cli) that gives the UI's information and actions in a terminal across every cluster the user may access, as tables for people and JSON for scripts; the CLI was discontinued on 2026-12-25 and will be removed, and the project now focuses on the Gateway and the UI.
 
 ## Out of Scope
 - A gateway serving more than one cluster
@@ -18,7 +18,7 @@ The console should be comfortable for dense technical data, easy to navigate, an
 - Direct SSO integrations other than Amazon Cognito in M10; additional providers are in the backlog
 - Creating, updating or deleting Kafka Connect connectors in M12 (backlog F48), and showing connector configuration values that may hold secrets
 - Adding, removing or retargeting registered clusters from the UI; the cluster registry changes only through a repository change (dropped F17)
-- The CLI talking to Gateways directly (it always goes through the Console), an interactive full-screen terminal UI, and Cognito sign-in from the CLI (backlog F71)
+- A command-line client: Kafka3O-cli (M18–M22, F60–F68) was discontinued on 2026-12-25 and will be removed; its backlog items F70 and F71 are dropped
 - Appearance preferences synced to a Console account, ADMIN-enforced appearance defaults, free-form color pickers or custom CSS, and fonts loaded from external sites
 
 ## Features
@@ -388,7 +388,7 @@ M6–M8 preserve existing routes, gateway contracts, exact offsets, bounded read
     - Demo: the Backups section shows each backup's state, last write age and size; scraping `/metrics` during a restore does not finish it.
 
 ### M18 — Sign in and see every cluster and topic from the terminal
-- **Status:** Done
+- **Status:** Done — CLI discontinued 2026-12-25
 - **Features:** F60, F61, F62
 - **Phases:**
   - **P99** F60-B1 + F60-B2 · Sign in from the terminal — Covers: F60-AC1, F60-AC2 · Discovery: cli-console-session · Status: Done
@@ -405,7 +405,7 @@ M6–M8 preserve existing routes, gateway contracts, exact offsets, bounded read
     - Demo: `kafka3o topic kafka-a kafka3o-m10-verify` shows partitions, configuration, consumer groups with lag and the backup; an unknown topic exits 1 with "not found".
 
 ### M19 — Investigate clusters, messages and consumers from the terminal
-- **Status:** Done
+- **Status:** Done — CLI discontinued 2026-12-25
 - **Features:** F63, F64, F65
 - **Phases:**
   - **P105** F63-B1 · Brokers and broker configuration — Covers: F63-AC1 · Discovery: — · Status: Done
@@ -422,7 +422,7 @@ M6–M8 preserve existing routes, gateway contracts, exact offsets, bounded read
     - Demo: `kafka3o group kafka-a connect-kafka3o-backup-kafka3o-m10-verify` shows its member and offsets per partition; an unknown group exits 1.
 
 ### M20 — Change Kafka safely from the terminal
-- **Status:** Done
+- **Status:** Done — CLI discontinued 2026-12-25
 - **Features:** F66
 - **Phases:**
   - **P111** F66-B1 + F66-B2 · Safe writes and producing a message — Covers: F66-AC1, F66-AC2 · Discovery: — · Status: Done
@@ -437,7 +437,7 @@ M6–M8 preserve existing routes, gateway contracts, exact offsets, bounded read
     - Demo: `kafka3o reset-offsets kafka-a connect-kafka3o-backup-probe kafka3o-m10-verify --to latest` shows the preview, applies it, and an active group is refused.
 
 ### M21 — Operate Connect and backups from the terminal
-- **Status:** Done
+- **Status:** Done — CLI discontinued 2026-12-25
 - **Features:** F67
 - **Phases:**
   - **P116** F67-B1 · Connectors across clusters — Covers: F67-AC1 · Discovery: — · Status: Done
@@ -452,7 +452,7 @@ M6–M8 preserve existing routes, gateway contracts, exact offsets, bounded read
     - Demo: `kafka3o restore kafka-a kafka3o-m10-verify --partitions 1 --wait` restores partition 1's backed-up messages, printing progress to the end; a reversed time range is refused before sending.
 
 ### M22 — Administer the console from the terminal
-- **Status:** Done
+- **Status:** Done — CLI discontinued 2026-12-25
 - **Features:** F68
 - **Phases:**
   - **P121** F68-B1 · Audit query — Covers: F68-AC1 · Discovery: — · Status: Done
@@ -504,8 +504,6 @@ M6–M8 preserve existing routes, gateway contracts, exact offsets, bounded read
 ## Backlog
 The following items are candidates after M11, not commitments to implement every Redpanda feature. All future writes must use F29/F30 authorization and F31 audit; no candidate silently expands the current bounded reads or changes Kafka connection credentials.
 
-- **F71 · Medium:** User can sign in to the Console from the CLI with Amazon Cognito through the browser (numbered F69 until 2026-11-28, when F69 went to M23).
-- **F70 · Medium:** User can change a temporary local password from the CLI at first sign-in (today `kafka3o login` sends them to the browser).
 - **F16 · Postponed:** User can decode Avro/Protobuf values via a Schema Registry.
 - **F32 · Postponed:** User can browse Schema Registry subjects, versions and references, check compatibility, and explicitly register or delete schema versions.
 - **F33 · High:** An authorized user can inspect/manage Kafka ACLs and supported broker principals/credentials; Kafka permissions remain distinct from Console roles.
@@ -555,6 +553,7 @@ Redpanda-only Shadow Links, its Admin API, and Redpanda-specific diagnostic oper
 - **Verification debt:** Run the Cognito sign-in, group refresh and logout integration against a real User Pool when an AWS account and app client become available; fixture tests are not evidence of live provider compatibility.
 
 ## Learnings
+- 2026-12-25 (re-plan): the user stopped the CLI: Kafka3O-cli (M18–M22, F60–F68) is discontinued and will be removed, and backlog F70 and F71 are dropped. Work continues on the Gateway and the UI only; the Console's routes the CLI used stay, since the browser uses the same ones.
 - 2026-11-23 (M23 retro): P127–P128 deliver F69: result rows and the inspector lead with key, value and headers decoded as text (one Format choice for all three; Base64 shows the raw bytes), the position is one small line, and the starting-position controls appear only behind "Start from a position". Demoed live on EKS-D (20/20 checks) after a UI-only redeploy through the `kafka3o-secured-ui` ConfigMap and the `kafka3o.dev/ui-bundle` annotation, with kubectl alone (no SSH).
 - 2026-11-23 (M23 / P128): The shell styles every form (`.shell form`, `.shell form label` grid, full-width inputs); a component layout needs selectors scoped deeper than one class (`.read .row label`) to win. jsdom tests cannot see this, so a real-browser look at the deployed page is part of the demo.
 - 2026-11-23 (M23 / setup): Work moved to a Windows PC: Node 24.21.0 via winget, `core.autocrlf=true` checkouts (tests that parse source text normalize CRLF), GNU tar needs `--force-local` for `C:` paths, and macOS-built bundles had carried `._*` AppleDouble files that a Windows-built bundle drops.

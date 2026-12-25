@@ -664,7 +664,7 @@ Kafka Connect connector and task states and each backup's health.
 
 **External dependencies:** the Gateway's Connect and backup reads (F35, F49).
 
-### F60 — Sign in from the terminal (planned M18)
+### F60 — Sign in from the terminal (delivered M18; discontinued 2026-12-25)
 Sign in to the Console from the terminal with a local account, stay signed in between commands, and sign out.
 
 **Behaviors**
@@ -681,7 +681,7 @@ Sign in to the Console from the terminal with a local account, stay signed in be
 
 **External dependencies:** the Console session API (`discovery needed`: cli-console-session); tests fake it with `httptest`.
 
-### F61 — Clusters from the terminal (planned M18)
+### F61 — Clusters from the terminal (delivered M18; discontinued 2026-12-25)
 List every cluster the user may access with its health.
 
 **Behaviors**
@@ -696,7 +696,7 @@ List every cluster the user may access with its health.
 
 **External dependencies:** Console `/api/clusters` and the Gateway cluster endpoint through `/api/clusters/{id}/gateway/...`.
 
-### F62 — Topics from the terminal (planned M18)
+### F62 — Topics from the terminal (delivered M18; discontinued 2026-12-25)
 List and filter topics across all clusters and inspect one topic.
 
 **Behaviors**
@@ -711,7 +711,7 @@ List and filter topics across all clusters and inspect one topic.
 
 **External dependencies:** the Gateway topic, consumer group and backup endpoints through the Console.
 
-### F63 — Cluster details from the terminal (planned M19)
+### F63 — Cluster details from the terminal (delivered M19; discontinued 2026-12-25)
 Inspect a cluster's brokers, broker configuration and metrics, and export the metrics as JSON or CSV.
 
 **Behaviors**
@@ -724,7 +724,7 @@ Inspect a cluster's brokers, broker configuration and metrics, and export the me
 
 **External dependencies:** Gateway `/api/v1/cluster`, `/api/v1/brokers/{id}/config` and `/api/v1/metrics` through the Console.
 
-### F64 — Messages from the terminal (planned M19)
+### F64 — Messages from the terminal (delivered M19; discontinued 2026-12-25)
 Read a topic's messages (latest, from an offset or a timestamp) and search them.
 
 **Behaviors**
@@ -739,7 +739,7 @@ Read a topic's messages (latest, from an offset or a timestamp) and search them.
 
 **External dependencies:** Gateway `/api/v1/topics/{topic}/messages` and `/messages/search` through the Console.
 
-### F65 — Consumer groups from the terminal (planned M19)
+### F65 — Consumer groups from the terminal (delivered M19; discontinued 2026-12-25)
 List consumer groups and see one group's offsets per topic and partition.
 
 **Behaviors**
@@ -752,7 +752,7 @@ List consumer groups and see one group's offsets per topic and partition.
 
 **External dependencies:** Gateway `/api/v1/consumer-groups` through the Console.
 
-### F66 — Kafka changes from the terminal (planned M20)
+### F66 — Kafka changes from the terminal (delivered M20; discontinued 2026-12-25)
 Produce, create or delete topics, change configuration and partitions, and reset offsets, with confirmation and Production reasons.
 
 **Behaviors**
@@ -773,7 +773,7 @@ Produce, create or delete topics, change configuration and partitions, and reset
 
 **External dependencies:** the Gateway write routes through the Console (writes carry `Origin`, `X-Kafka3O-CSRF` and, on Production, `X-Kafka3O-Change-Reason`).
 
-### F67 — Connect and backups from the terminal (planned M21)
+### F67 — Connect and backups from the terminal (delivered M21; discontinued 2026-12-25)
 Operate Kafka Connect connectors and topic backups and restores from the terminal, with the UI's confirmations, roles and Production rules.
 
 **Behaviors**
@@ -792,7 +792,7 @@ Operate Kafka Connect connectors and topic backups and restores from the termina
 
 **External dependencies:** the Gateway Connect and backup routes through the Console (`GET /api/v1/connect/connectors`, `POST …/connectors/{name}/pause|resume|restart`, `POST …/tasks/{id}/restart`, `GET|POST /api/v1/backups`, `POST /api/v1/backups/{topic}/pause|resume|restore`, `DELETE /api/v1/backups/{topic}`); no discovery needed, the routes and problem codes are those the UI already uses.
 
-### F68 — Administration from the terminal (planned M22)
+### F68 — Administration from the terminal (delivered M22; discontinued 2026-12-25)
 Query and export the audit trail and manage local accounts, sessions, roles and cluster environments from the terminal, under the Console's administrator rules.
 
 **Behaviors**
