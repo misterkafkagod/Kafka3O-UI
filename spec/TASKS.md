@@ -194,7 +194,8 @@ validation; any↔`[B]`. Mark by editing the Status line of the task.
 - **Other validation:** temporarily adding an `onclick` to the error page makes `go test ./web/...` fail, and the change is reverted. Record this in the phase review.
 
 ## T135.5: Middleware (Decorator) and its fixed order
-- **Status:** [ ] UNIMPLEMENTED
+- **Status:** [x] IMPLEMENTED
+- **Changes (2026-12-25):** adds `request_id_from.go`, `status_recorder.go` and `record_route.go` (the router sets `r.Pattern` on the request it receives, which the outer log middleware does not hold; `NewRecordRoute`, innermost, reports it back); `NewCrossOrigin()` trusts no extra origins, because every console origin is same-origin by its Host (stricter than "configured origins trusted"); T135.5.4 checks the order by behavior through the real chain instead of recording fakes.
 - **Behaviors covered:** F73-B3, F73-AC3, F73-B7, F73-AC7, F73-B1 (Host/Origin rules carried over from the front)
 - **Files to create:** `internal/middleware/recover_panic.go`, `request_id.go`, `request_log.go`, `security_headers.go`, `require_known_host.go`, `cross_origin.go`, `request_timeout.go`, with tests next to each; `internal/server/new_handler.go` and its test
 - **Files to alter:** —
@@ -206,7 +207,7 @@ validation; any↔`[B]`. Mark by editing the Status line of the task.
   - `middleware.NewRequireKnownHost(origins map[string]string)`: Host not configured → 421; a present `Origin` other than the one paired with the Host → 403 (the front's rule).
   - `middleware.NewCrossOrigin(origins map[string]string)`: Go's `http.CrossOriginProtection` with the configured origins trusted; an unsafe cross-site method → 403.
   - `middleware.NewRequestTimeout(d time.Duration)`: 10 s, above the 8 s Console budget; the context is cancelled when it ends.
-  - `server.NewHandler(routes http.Handler, deps HandlerDeps) http.Handler`: applies the fixed order of TECH-SPEC: recover panic → request ID → request log → security headers → known host → cross-origin → request timeout → routes. The CSRF-token and session middleware join in M27.
+  - `server.NewHandler(routes http.Handler, deps HandlerDeps) http.Handler`: applies the fixed order of TECH-SPEC: request ID → request log → recover panic → security headers → known host → cross-origin → request timeout → record route → routes (request ID and log moved ahead of panic recovery on 2026-12-25 so a recovered panic shows and logs its reference). The CSRF-token and session middleware join in M27.
 - **Patterns applied:** Decorator; Single Responsibility (one concern per file); Open/Closed (M27 adds middleware by inserting it in `NewHandler` only); Dependency Inversion (`ErrorPageRenderer` interface from T135.4)
 - **Depends on:** T135.2, T135.4
 
