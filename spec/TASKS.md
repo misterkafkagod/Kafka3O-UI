@@ -162,7 +162,8 @@ validation; any↔`[B]`. Mark by editing the Status line of the task.
 - **Other validation:** a code review confirms that `internal/console` is the only package that creates an outbound HTTP client, using `grep -rn "http.Client\|http.Transport" internal cmd`.
 
 ## T135.4: Error page, static assets and the template rules
-- **Status:** [ ] UNIMPLEMENTED
+- **Status:** [x] IMPLEMENTED
+- **Note:** 2026-12-25 — T135.4.2's browser check (the error page loads `app.css` with no CSP violation) needs the middleware and routes; it runs in T136.3. The helpers `HashStaticFiles` and `EscapePathSegments` got their own files in `internal/route/` (one function per file).
 - **Behaviors covered:** F73-B7, F73-AC7, F73-AC3 (no inline content; static caching), TECH-SPEC security design item 6
 - **Files to create:** `internal/view/error_page_view.go` (view-model type), `internal/present/present_error_page.go`, `web/pages/error_page.templ` and its generated `error_page_templ.go`, `internal/handler/render_error_page.go`, `web/static/app.css`, `web/static.go` (`go:embed static`), `internal/route/static_path.go`, `internal/handler/get_static_file.go`, `web/pages/no_inline_content_test.go`, `web/banned_templ_calls_test.go`, with tests next to each code file
 - **Files to alter:** `go.mod` (adds `github.com/a-h/templ` v0.3.1118, and `golang.org/x/net` for tests)
@@ -170,9 +171,9 @@ validation; any↔`[B]`. Mark by editing the Status line of the task.
   - `view.ErrorPage{Status int; Title string; Reference string}`
   - `present.PresentErrorPage(status int, requestID string) view.ErrorPage`: fixed texts per status, never error details.
   - `templ ErrorPage(page view.ErrorPage)` in `web/pages/error_page.templ`
-  - `handler.ErrorPageRenderer` interface `Render(w http.ResponseWriter, r *http.Request, status int)`, implemented by `handler.NewRenderErrorPage(present, page)`
+  - `handler.ErrorPageRenderer` interface `Render(w http.ResponseWriter, r *http.Request, status int)`, implemented by `handler.NewRenderErrorPage(requestID func(context.Context) string, present, page)` (request-ID reader injected, 2026-12-25, so the handler does not import the middleware)
   - `route.StaticPath(name string) string` → `/static/<sha256-prefix>/<name>`, computed from the embedded file at startup
-  - `handler.NewGetStaticFile(files fs.FS)`: serves `GET /static/{hash}/{name}` only when the hash matches the current content; adds `Cache-Control: public, max-age=31536000, immutable` and a correct `Content-Type`; anything else → 404.
+  - `handler.NewGetStaticFile(files fs.FS, staticPath func(string) string)` (path builder injected, 2026-12-25, so tests can use `fstest.MapFS`): serves `GET /static/{hash}/{name}` only when the hash matches the current content; adds `Cache-Control: public, max-age=31536000, immutable` and a `Content-Type` from a fixed list (`.css`, `.js`, `.woff2`, `.svg`); anything else → 404.
 - **Patterns applied:** Presenter (view model; the component holds no logic); Single Responsibility (presenter, renderer, component and static handler are separate); Dependency Inversion (middleware sees only `ErrorPageRenderer`)
 - **Depends on:** T135.1
 

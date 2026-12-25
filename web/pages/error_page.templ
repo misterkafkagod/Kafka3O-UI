@@ -1,0 +1,26 @@
+package pages
+
+import (
+	"github.com/misterkafkagod/Kafka3O-UI/internal/route"
+	"github.com/misterkafkagod/Kafka3O-UI/internal/view"
+)
+
+// ErrorPage is the generic error page; it shows no session controls and no error details.
+templ ErrorPage(page view.ErrorPage) {
+	<!DOCTYPE html>
+	<html lang="en">
+		<head>
+			<meta charset="utf-8"/>
+			<meta name="viewport" content="width=device-width, initial-scale=1"/>
+			<title>{ page.Title } · Kafka3O</title>
+			<link rel="stylesheet" href={ route.StaticPath("app.css") }/>
+		</head>
+		<body>
+			<main class="error-page">
+				<h1>{ page.Title }</h1>
+				<p>{ page.Message } (reference <code>{ page.Reference }</code>)</p>
+				<p><a href="/">Back to the clusters</a></p>
+			</main>
+		</body>
+	</html>
+}
