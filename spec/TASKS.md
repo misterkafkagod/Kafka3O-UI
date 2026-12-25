@@ -340,7 +340,9 @@ validation; any↔`[B]`. Mark by editing the Status line of the task.
 ## P138 · Go server live on EKS-D in place of the front, and the Cognito discovery (Kafka3O-Gateway deploy + Kafka3O-UI)
 
 ## T138.1: TLS certificate for the pod listener
-- **Status:** [ ] UNIMPLEMENTED
+- **Status:** [B] BLOCKED
+- **Blocked by:** the live run on eksd-01, which needs SSH to the node with a verified host key (same blocker as T134.3). The script must run on the node so the UI CA key stays there; kubectl from the workstation works but would put the CA key on the workstation, so it was not used.
+- **Done so far (2026-12-25):** `prepare-ui-tls.sh` and the README / NEW-ENVIRONMENT changes, pushed in Kafka3O-Gateway `ee90be9`. Checked against a stand-in kubectl that stores Secrets as files: the first run creates `kafka3o-ui-tls` (`kubernetes.io/tls`; `tls.crt`, `tls.key`, `ca.crt`), and the second prints "already exists; nothing changed" with the same resourceVersion and certificate. `openssl x509 -text`: ECDSA P-256, `TLS Web Server Authentication` only, `CA:FALSE`, 365 days, SANs = the four `kafka3o-ui` Service names plus each `kafka3o-front-public` host, lowercased. The CA key is not in the Secret. A non-`https://host[:port]` origin, or a CA folder holding only part of a CA, stops the script with nothing created. `kafka3o-ui` served the issued pair: `openssl s_client -verify_hostname` gives 0 (ok) for the public name and the Service name, and a hostname mismatch for any other name; HSTS is sent over TLS. Left for the live run: the Other validation on the real Secret (two runs, same `resourceVersion`).
 - **Behaviors covered:** F73-B8 (TLS on the pod IP; user decision 2026-12-25)
 - **Files to create:** Kafka3O-Gateway `deploy/kubernetes/secured-test/prepare-ui-tls.sh`
 - **Files to alter:** Kafka3O-Gateway `deploy/kubernetes/secured-test/README.md`, `NEW-ENVIRONMENT.md` (reverse proxy must connect with HTTPS and verify the UI CA)
@@ -365,6 +367,7 @@ validation; any↔`[B]`. Mark by editing the Status line of the task.
 - **Methods/interfaces to define:** none
 - **Patterns applied:** none (deployment)
 - **Depends on:** T136.3, T138.1, T134.3
+- **Found in T138.1 (2026-12-25):** `http.Server` writes its own errors (for example `http: TLS handshake error from <ip:port>: EOF`) as plain text to stderr, outside the JSON log. Set `ErrorLog` in `internal/server/new_server.go` to the slog logger before this goes live (a file not listed here; to confirm with the user).
 
 ### Subtasks
 #### T138.2.1: Deploy
