@@ -66,7 +66,8 @@ validation; any↔`[B]`. Mark by editing the Status line of the task.
 - **Other validation:** `CGO_ENABLED=0 go run golang.org/x/vuln/cmd/govulncheck@v1.9.0 -test -tags integration ./...` reports **0 called vulnerabilities**. The result and its date are recorded in TECH-SPEC's Gateway stack lines. The integration build compiles: `go vet -tags integration ./...`.
 
 ## T134.3: Updated Console and Gateway live on EKS-D
-- **Status:** [ ] UNIMPLEMENTED
+- **Status:** [B] BLOCKED
+- **Blocked by:** 2026-12-25 — (1) `deploy.sh` needs SSH to `john@192.168.1.109`, and this PC has no verified host key for it (`Host key verification failed`); the user must confirm the node's SSH host-key fingerprint before it is trusted. (2) The live demo needs the local `admin` password and the Cognito test users' passwords, which are not stored anywhere; the user enters them in the browser or supplies them outside the chat.
 - **Behaviors covered:** M26 goal (deployed); regression of F27, F29, F72 on the new build
 - **Files to create:** —
 - **Files to alter:** `Kafka3O-UI/spec/phases/134-go-1-26-and-vulnerabilities.md` (review)
