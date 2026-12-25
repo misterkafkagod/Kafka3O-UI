@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"sync"
 	"time"
 )
 
@@ -28,8 +29,11 @@ func NewListen(log *slog.Logger) Listen {
 // Execute returns nil when the context ended, otherwise the first server's error.
 func (l listen) Execute(ctx context.Context, servers []*http.Server) error {
 	failed := make(chan error, len(servers))
+	var running sync.WaitGroup
 	for _, server := range servers {
+		running.Add(1)
 		go func() {
+			defer running.Done()
 			var err error
 			if server.TLSConfig != nil {
 				err = server.ListenAndServeTLS("", "")
@@ -54,6 +58,8 @@ func (l listen) Execute(ctx context.Context, servers []*http.Server) error {
 			stopErrors = append(stopErrors, errors.Join(err, server.Close()))
 		}
 	}
+	// Every server goroutine has returned before Execute does, so no socket outlives it.
+	running.Wait()
 	l.log.Info("console server stopped", "servers", len(servers), "failed", first != nil)
 	return errors.Join(append([]error{first}, stopErrors...)...)
 }

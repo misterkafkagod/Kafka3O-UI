@@ -86,7 +86,8 @@ validation; any↔`[B]`. Mark by editing the Status line of the task.
 ## P135 · Go console server: configuration, listeners and the security baseline (Kafka3O-UI)
 
 ## T135.1: Go module and composition root
-- **Status:** [x] IMPLEMENTED (8106caf)
+- **Status:** [x] IMPLEMENTED
+- **Rewrite notes:** (resolved; listener tests passed 200 runs in a row, Ctrl+Break exit 0 in 11 ms) 2026-12-25 — found during T136.3's regression run: `TestListenReturnsFirstServerError` failed intermittently ("the healthy server was not stopped"). `Execute` returned before every server goroutine had finished, so a server still between opening its socket and seeing the shutdown could briefly accept connections. Fix: `Execute` waits for all server goroutines before returning.
 - **Behaviors covered:** F73-B8 (process start)
 - **Files to create:** `go.mod` (module `github.com/misterkafkagod/Kafka3O-UI`, `go 1.26.12`), `go.sum` (once a dependency exists), `cmd/kafka3o-ui/main.go`, `internal/server/new_server.go`, `internal/server/listen.go`, `internal/config/config.go` (DTOs; moved here from T135.2 on 2026-12-25 because `NewServer` takes a `config.Listener`)
 - **Files to alter:** `.gitignore` (adds the `kafka3o-ui` binary)
@@ -270,7 +271,7 @@ validation; any↔`[B]`. Mark by editing the Status line of the task.
 - **Other validation:** in T138, React sign-in, sign-out and a Kafka write go through the relay on EKS-D.
 
 ## T136.2: Serving the React build
-- **Status:** [ ] UNIMPLEMENTED
+- **Status:** [C] CODED
 - **Behaviors covered:** F73-B1, F73-AC1 (unported routes), F73-AC3 (headers on React pages)
 - **Files to create:** `internal/relay/serve_react_build.go` and its test
 - **Files to alter:** —
@@ -286,7 +287,7 @@ validation; any↔`[B]`. Mark by editing the Status line of the task.
 - **Other validation:** run locally against a real `npm run build` output (built outside the pipeline). Every route in `src/App.tsx` loads in a browser under the F73-AC3 CSP with no CSP violation in the console, and the routes checked are recorded. If the build needs a looser CSP, stop and ask the user; don't loosen it.
 
 ## T136.3: Route table
-- **Status:** [ ] UNIMPLEMENTED
+- **Status:** [~] IN-PROGRESS
 - **Behaviors covered:** F73-B1, F73-AC1, F73-B10, F73-AC10
 - **Files to create:** `internal/server/new_routes.go`, `internal/server/new_routes_test.go`, `internal/server/react_routes_test.go`
 - **Files to alter:** `cmd/kafka3o-ui/main.go` (wiring)
