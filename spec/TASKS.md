@@ -26,10 +26,10 @@ validation; any↔`[B]`. Mark by editing the Status line of the task.
 ## P134 · Console and Gateway on Go 1.26.12 with no called vulnerabilities (Kafka3O-Gateway)
 
 ## T134.1: Go 1.26.12 toolchain
-- **Status:** [ ] UNIMPLEMENTED
+- **Status:** [x] IMPLEMENTED (Kafka3O-Gateway b27ca11)
 - **Behaviors covered:** M26 goal (Go version); supports F73-B8 (patched `net/http`)
 - **Files to create:** —
-- **Files to alter:** Kafka3O-Gateway `go.mod` (the `go` line), `Dockerfile` (build stage `golang:1.26.12`), `deploy/kubernetes/secured-test/deploy.sh` (refuses to build unless `go env GOVERSION` is `go1.26.12`), `deploy/README.md` and `deploy/kubernetes/secured-test/NEW-ENVIRONMENT.md` (stated Go version)
+- **Files to alter:** Kafka3O-Gateway `go.mod` (the `go` line), `Dockerfile` (build stage `golang:1.26.12`), `deploy/kubernetes/secured-test/deploy.sh` (refuses to build unless `go env GOVERSION` is `go1.26.12`), `README.md` (stated Go version; corrected 2026-12-25 — the deploy docs state none)
 - **Methods/interfaces to define:** none (toolchain and build scripts only)
 - **Patterns applied:** none (no code); Single Responsibility kept in the script (the version check is one function)
 - **Depends on:** — (P133 should be done first, so that emergency mode is verified live on the current build)
