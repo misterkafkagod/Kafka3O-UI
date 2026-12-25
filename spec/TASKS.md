@@ -86,12 +86,12 @@ validation; any↔`[B]`. Mark by editing the Status line of the task.
 ## P135 · Go console server: configuration, listeners and the security baseline (Kafka3O-UI)
 
 ## T135.1: Go module and composition root
-- **Status:** [ ] UNIMPLEMENTED
+- **Status:** [x] IMPLEMENTED (8106caf)
 - **Behaviors covered:** F73-B8 (process start)
-- **Files to create:** `go.mod` (module `github.com/misterkafkagod/Kafka3O-UI`, `go 1.26.12`), `go.sum`, `cmd/kafka3o-ui/main.go`, `internal/server/new_server.go`, `internal/server/listen.go`
+- **Files to create:** `go.mod` (module `github.com/misterkafkagod/Kafka3O-UI`, `go 1.26.12`), `go.sum` (once a dependency exists), `cmd/kafka3o-ui/main.go`, `internal/server/new_server.go`, `internal/server/listen.go`, `internal/config/config.go` (DTOs; moved here from T135.2 on 2026-12-25 because `NewServer` takes a `config.Listener`)
 - **Files to alter:** `.gitignore` (adds the `kafka3o-ui` binary)
 - **Methods/interfaces to define:**
-  - `server.NewServer(listener config.Listener, handler http.Handler) *http.Server`: sets the TECH-SPEC timeouts (ReadHeader 5 s, Read 30 s, Write 30 s, Idle 60 s, `MaxHeaderBytes` 16 KiB) and, for a TLS listener, a `tls.Config` with TLS 1.2 minimum loaded from the listener's files.
+  - `server.NewServer(listener config.Listener, handler http.Handler) (*http.Server, error)` (error added 2026-12-25 so an unreadable certificate or key fails at startup, before any socket opens): sets the TECH-SPEC timeouts (ReadHeader 5 s, Read 30 s, Write 30 s, Idle 60 s, `MaxHeaderBytes` 16 KiB) and, for a TLS listener, a `tls.Config` with TLS 1.2 minimum loaded from the listener's files.
   - `server.Listen` interface `Execute(ctx context.Context, servers []*http.Server) error`: serves every listener, and stops all of them gracefully when the context ends or one fails.
   - `main`: composition root only. It wires config, transport, middleware, routes and servers, and does nothing else.
 - **Patterns applied:** Composition root; Single Responsibility (building a server and running servers are separate files); Dependency Inversion (main is the only place that imports concrete packages)
@@ -111,7 +111,7 @@ validation; any↔`[B]`. Mark by editing the Status line of the task.
 ## T135.2: Configuration and listen rules
 - **Status:** [ ] UNIMPLEMENTED
 - **Behaviors covered:** F73-B8, F73-AC8, F73-B10 (only the Console origin can be configured)
-- **Files to create:** `internal/config/config.go` (DTOs `Config`, `Listener`), `internal/config/load_config.go`, `internal/config/validate_listen.go`, `internal/config/parse_public_origins.go`, `internal/config/parse_console_origin.go`, with tests next to each
+- **Files to create:** `internal/config/load_config.go` (`config.go` comes from T135.1), `internal/config/validate_listen.go`, `internal/config/parse_public_origins.go`, `internal/config/parse_console_origin.go`, with tests next to each
 - **Files to alter:** —
 - **Methods/interfaces to define:**
   - `config.LoadConfig` interface `Execute(getenv func(string) string) (Config, error)`. Variables: `KAFKA3O_UI_LISTEN` (plain HTTP, default `127.0.0.1:5173`); `KAFKA3O_UI_TLS_LISTEN`, `KAFKA3O_UI_TLS_CERT_FILE` and `KAFKA3O_UI_TLS_KEY_FILE` (TLS listener, optional); `KAFKA3O_UI_CONSOLE_ORIGIN` and `KAFKA3O_UI_CONSOLE_CA_FILE` (required); `KAFKA3O_UI_PUBLIC_ORIGINS` (optional, comma-separated); `KAFKA3O_UI_REACT_DIR` (required until M32). Only file paths are accepted, never key or certificate contents.
