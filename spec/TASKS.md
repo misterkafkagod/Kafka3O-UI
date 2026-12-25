@@ -138,7 +138,8 @@ validation; any↔`[B]`. Mark by editing the Status line of the task.
 - **Other validation:** the config type has no field that can hold a password, token or key material. A reviewer checks `config.go` against F73-AC8.
 
 ## T135.3: Console transport
-- **Status:** [ ] UNIMPLEMENTED
+- **Status:** [x] IMPLEMENTED
+- **Rewrite notes:** (resolved) 2026-12-25 — `TestConsoleTransportTrustsOnlyTheConfiguredCA` failed (untrusted Console request succeeded): the test used a second `httptest` TLS server as the "other CA", but every `httptest` server shares one built-in certificate. Fix the test to use an independently generated CA; the transport itself was not at fault.
 - **Behaviors covered:** F73-B8 (verified HTTPS to the Console), F73-B10, F73-AC8, F73-AC10
 - **Files to create:** `internal/console/new_console_transport.go`, `internal/console/load_console_roots.go`, `internal/console/console_only_round_tripper.go`, with tests
 - **Files to alter:** —
