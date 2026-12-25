@@ -514,7 +514,7 @@ M6–M8 preserve existing routes, gateway contracts, exact offsets, bounded read
 - **Phases:** (tasks in [TASKS.md](./TASKS.md))
   - **P134** · Console and Gateway on Go 1.26.12 with no called vulnerabilities — Covers: M26 goal · Status: Planned
   - **P135** · Go console server: configuration, listeners and the security baseline — Covers: F73-AC3, AC7, AC8, AC10 · Status: Done
-  - **P136** · React build and Console API relay behind the Go server — Covers: F73-AC1 (route table), AC3, AC10 · Status: Planned
+  - **P136** · React build and Console API relay behind the Go server — Covers: F73-AC1 (route table), AC3, AC10 · Status: Done
   - **P137** · Discovery: htmx under the strict CSP — Discovery: htmx-strict-csp · Status: Planned
   - **P138** · Go server live on EKS-D in place of the front, and the Cognito discovery — Covers: F73-AC1, AC3, AC7, AC8, AC10 live · Discovery: go-console-cognito-flow · Status: Planned
 

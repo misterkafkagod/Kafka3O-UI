@@ -288,7 +288,8 @@ validation; any↔`[B]`. Mark by editing the Status line of the task.
 - **Other validation:** run locally against a real `npm run build` output (built outside the pipeline). Every route in `src/App.tsx` loads in a browser under the F73-AC3 CSP with no CSP violation in the console, and the routes checked are recorded. If the build needs a looser CSP, stop and ask the user; don't loosen it.
 
 ## T136.3: Route table
-- **Status:** [~] IN-PROGRESS
+- **Status:** [x] IMPLEMENTED
+- **Validated 2026-12-25:** the front's relay and UI cases pass end to end through `NewHandler(NewRoutes(...))` (`TestRoutesKeepTheFrontsRelayAndUIBehavior`); every React route (read from `src/App.tsx`, plus `/auth/cognito/callback`) is served with the security headers; a Gateway path reaches only the Console with `Authorization` removed. `grep -rni "gateway.*token\|config.json" internal cmd` finds only the two comments that state the rule. The composition root now wires the real routes. Shared test fixture in `internal/server/routes_fixture_test.go`.
 - **Behaviors covered:** F73-B1, F73-AC1, F73-B10, F73-AC10
 - **Files to create:** `internal/server/new_routes.go`, `internal/server/new_routes_test.go`, `internal/server/react_routes_test.go`
 - **Files to alter:** `cmd/kafka3o-ui/main.go` (wiring)
