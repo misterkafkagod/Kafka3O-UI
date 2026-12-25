@@ -3,7 +3,7 @@
 ## Vision
 Kafka3O is a multi-cluster Kafka console for developers and operators: one web UI (Kafka3O-UI) shows every cluster side by side — health, topics, messages, consumer lag. Each cluster is fronted by its own small, stateless gateway (Kafka3O-Gateway) that owns the broker connection and credentials close to that cluster; the browser never talks to Kafka directly.
 
-The console should be comfortable for dense technical data, easy to navigate, and explicit about connection problems and write outcomes. M6–M8 turn the existing functional pages into a consistent, accessible operator interface without changing the gateway API or the completed M1–M5 behavior. M9 extends the gateway and UI with explicitly confirmed Kafka configuration and partition administration. M10 adds local/Cognito login, global and per-cluster authorization, Production safeguards, and an attributable audit trail. M11 simplifies signed-in navigation and lets each user tailor the console's appearance for comfort and readability, without weakening the accessibility baseline. M12 lets operators fix stuck consumers and operate Kafka Connect from the console, under the same roles, Production rules and audit as every other write. M13 adds topic backups to S3-compatible storage through Kafka Connect, with restores into the original topic. M14 turns consumer groups into a list with one page per group, and M15 adds a per-cluster Metrics tab with what Kafka itself reports, exportable as a download and for Prometheus. M16 moves backup setup and restores onto the topic page, with a few backup settings and restores limited to a time range or chosen partitions. M17 adds the metrics most worth alerting on: consumer lag per group, controller quorum and leader balance, and Kafka Connect and backup health. M18–M22 add `kafka3o`, a command-line client (Kafka3O-cli) that gives the UI's information and actions in a terminal across every cluster the user may access, as tables for people and JSON for scripts; the CLI was discontinued on 2026-12-25 and will be removed, and the project now focuses on the Gateway and the UI.
+The console should be comfortable for dense technical data, easy to navigate, and explicit about connection problems and write outcomes. M6–M8 turn the existing functional pages into a consistent, accessible operator interface without changing the gateway API or the completed M1–M5 behavior. M9 extends the gateway and UI with explicitly confirmed Kafka configuration and partition administration. M10 adds local/Cognito login, global and per-cluster authorization, Production safeguards, and an attributable audit trail. M11 simplifies signed-in navigation and lets each user tailor the console's appearance for comfort and readability, without weakening the accessibility baseline. M12 lets operators fix stuck consumers and operate Kafka Connect from the console, under the same roles, Production rules and audit as every other write. M13 adds topic backups to S3-compatible storage through Kafka Connect, with restores into the original topic. M14 turns consumer groups into a list with one page per group, and M15 adds a per-cluster Metrics tab with what Kafka itself reports, exportable as a download and for Prometheus. M16 moves backup setup and restores onto the topic page, with a few backup settings and restores limited to a time range or chosen partitions. M17 adds the metrics most worth alerting on: consumer lag per group, controller quorum and leader balance, and Kafka Connect and backup health. M18–M22 add `kafka3o`, a command-line client (Kafka3O-cli) that gives the UI's information and actions in a terminal across every cluster the user may access, as tables for people and JSON for scripts; the CLI was discontinued on 2026-12-25 and will be removed, and the project now focuses on the Gateway and the UI. M26–M32 rebuild the console in Go with templ for a production deployment: a Go server in Kafka3O-UI renders the pages and reaches clusters only through the Console, replaces the React build page by page, and leaves a repository that a Go-only pipeline can build, test and ship.
 
 ## Out of Scope
 - A gateway serving more than one cluster
@@ -18,6 +18,7 @@ The console should be comfortable for dense technical data, easy to navigate, an
 - Direct SSO integrations other than Amazon Cognito in M10; additional providers are in the backlog
 - Creating, updating or deleting Kafka Connect connectors in M12 (backlog F48), and showing connector configuration values that may hold secrets
 - Adding, removing or retargeting registered clusters from the UI; the cluster registry changes only through a repository change (dropped F17)
+- In the Go console (F73): the legacy shared-token mode, a browser-side single-page app or JavaScript framework, any Node build step after M32, and new features during the port (parity with F1–F72 only)
 - A command-line client: Kafka3O-cli (M18–M22, F60–F68) was discontinued on 2026-12-25 and will be removed; its backlog items F70 and F71 are dropped
 - Appearance preferences synced to a Console account, ADMIN-enforced appearance defaults, free-form color pickers or custom CSS, and fonts loaded from external sites
 
@@ -76,6 +77,8 @@ The console should be comfortable for dense technical data, easy to navigate, an
 - **F67** User can operate Kafka Connect connectors and topic backups and restores from the terminal
 - **F68** An administrator can query and export the audit trail and manage accounts, roles and cluster environments from the terminal
 - **F69** User can read a topic's messages with the key, value and headers in front, and choose a starting position only when they ask for it
+- **F72** An ADMIN can change a Production cluster only in a 30-minute emergency mode, enabled with a reason and a fresh sign-in
+- **F73** User gets the whole console from a Go server (templ), secured mode only, hardened for production and built by a Go-only pipeline
 
 ## Milestones
 ### M1 — See all my clusters and what topics they hold, from one screen
@@ -501,9 +504,54 @@ M6–M8 preserve existing routes, gateway contracts, exact offsets, bounded read
   - **P133** F72 · Emergency mode live on EKS-D — Covers: F72-AC1–AC6 live · Status: Planned
     - Demo: the P130–P132 demos pass at `http://localhost:5173` with the local admin and the Cognito test admin; the viewer sees the label and a disabled button.
 
+### M26 — Go console server in front of the React UI
+- **Status:** Planned
+- **Features:** F73 (B3, B7, B8, B10; the relay part of B1)
+- **Goal:** The Go server in Kafka3O-UI replaces the secured front on EKS-D: it serves the React build, relays the Console API, and adds the production security baseline (headers, origin and CSRF checks, TLS rules, logging, container image). Users see no change. The Console and Gateway move to Go 1.27.5.
+- **Approved direction (2026-12-25):** Go-only pipeline, templ, secured mode only, server in Kafka3O-UI, page-by-page replacement, Presenter/Decorator/Strategy/Post-Redirect-Get, security first for a real production environment.
+- **Discovery:** `htmx-strict-csp` (htmx 2.0.11 under the F73-AC3 policy), `go-console-cognito-flow` (Cognito sign-in and emergency re-authentication as server-side navigations without Web Locks, failing closed across tabs).
+- **Phases:** to be broken down with the task planner.
+
+### M27 — Sign in, shell and cluster overview in Go
+- **Status:** Planned
+- **Features:** F27, F46, F45, F18, F19, F1, F8, F21 (overview), F73 (B1, B2, B4–B6, B9)
+- **Goal:** Sign-in (local and Cognito), password change, sign-out, the session indicator, the application shell, appearance settings and the cluster overview with its 15-second refresh are Go pages; every other page is still React.
+- **Phases:** to be broken down.
+
+### M28 — Clusters, topics and messages in Go
+- **Status:** Planned
+- **Features:** F2–F7, F9, F21, F22, F25 (reading), F69
+- **Goal:** Cluster, broker and topic pages, configuration views, message reading, search, the inspector and message links are Go pages.
+- **Phases:** to be broken down.
+
+### M29 — Consumer groups and metrics in Go
+- **Status:** Planned
+- **Features:** F10, F11, F23, F52, F41, F53, F57, F58, F59
+- **Goal:** Consumer group lists and pages and the Metrics tab with its CSV and JSON downloads are Go pages.
+- **Phases:** to be broken down.
+
+### M30 — Kafka changes and Production emergency mode in Go
+- **Status:** Planned
+- **Features:** F13, F14, F24, F25 (changes), F26, F15, F30, F72
+- **Goal:** Every Kafka change (produce, create and delete topic, configuration, partitions, reassignments, offset resets) and emergency mode are Go forms that follow Post/Redirect/Get, with the same confirmations, Production rules and uncertain outcomes.
+- **Phases:** to be broken down.
+
+### M31 — Kafka Connect, backups and restores in Go
+- **Status:** Planned
+- **Features:** F35, F49, F50, F54, F55, F56
+- **Goal:** Connectors and tasks, backups and restores are Go pages and forms.
+- **Phases:** to be broken down.
+
+### M32 — Administration, React removal and production readiness
+- **Status:** Planned
+- **Features:** F28, F31, F46 (administration page), F73 (B11)
+- **Goal:** Access, accounts, sessions, environments and the audit trail are Go pages. Then the React build, Node tooling and `/api` relay are deleted, the pipeline is Go only, and the console passes the production checks (OWASP ZAP baseline on staging, Trivy image scan, threat model, deploy and rollback guide) with the user's sign-off before production.
+- **Phases:** to be broken down.
+
 ## Backlog
 The following items are candidates after M11, not commitments to implement every Redpanda feature. All future writes must use F29/F30 authorization and F31 audit; no candidate silently expands the current bounded reads or changes Kafka connection credentials.
 
+- **F74 · High (security, proposed 2026-12-25, needs the user's decision):** Gateways refuse to start in shared-token mode unless explicitly allowed for development, so a production Gateway cannot run without the Console's authorization and audit; today shared-token mode is the Gateway's default.
 - **F16 · Postponed:** User can decode Avro/Protobuf values via a Schema Registry.
 - **F32 · Postponed:** User can browse Schema Registry subjects, versions and references, check compatibility, and explicitly register or delete schema versions.
 - **F33 · High:** An authorized user can inspect/manage Kafka ACLs and supported broker principals/credentials; Kafka permissions remain distinct from Console roles.
@@ -553,6 +601,7 @@ Redpanda-only Shadow Links, its Admin API, and Redpanda-specific diagnostic oper
 - **Verification debt:** Run the Cognito sign-in, group refresh and logout integration against a real User Pool when an AWS account and app client become available; fixture tests are not evidence of live provider compatibility.
 
 ## Learnings
+- 2026-12-25 (re-plan): the user needs a pipeline that accepts only Go and will deploy to a real production environment. The console is rebuilt in Go with templ (+ htmx 2.0.11) as F73 / M26–M32: server in Kafka3O-UI calling the Console like the browser, secured mode only, page-by-page replacement of the React build, Presenter, Decorator, Strategy and Post/Redirect/Get adopted, security first in every choice. Go 1.27.5 (2026-12-08) carries `net/http` and `mime/multipart` security fixes, so the Console and Gateway move off 1.27.4 in M26.
 - 2026-12-25 (re-plan): the user stopped the CLI: Kafka3O-cli (M18–M22, F60–F68) is discontinued and will be removed, and backlog F70 and F71 are dropped. Work continues on the Gateway and the UI only; the Console's routes the CLI used stay, since the browser uses the same ones.
 - 2026-11-23 (M23 retro): P127–P128 deliver F69: result rows and the inspector lead with key, value and headers decoded as text (one Format choice for all three; Base64 shows the raw bytes), the position is one small line, and the starting-position controls appear only behind "Start from a position". Demoed live on EKS-D (20/20 checks) after a UI-only redeploy through the `kafka3o-secured-ui` ConfigMap and the `kafka3o.dev/ui-bundle` annotation, with kubectl alone (no SSH).
 - 2026-11-23 (M23 / P128): The shell styles every form (`.shell form`, `.shell form label` grid, full-width inputs); a component layout needs selectors scoped deeper than one class (`.read .row label`) to win. jsdom tests cannot see this, so a real-browser look at the deployed page is part of the demo.

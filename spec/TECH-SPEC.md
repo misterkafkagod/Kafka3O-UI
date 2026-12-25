@@ -26,6 +26,7 @@ Covers both repositories: **Kafka3O-Gateway** (one per Kafka cluster) and **Kafk
 - Rejected: gin/echo — no OpenAPI generated from types
 
 ### UI (Kafka3O-UI)
+- **Being replaced:** from M26 the Go console below replaces this React stack page by page; it is removed in M32.
 - Runtime: Node 24.21.0 LTS for build and test; CVE status: pending runtime scan (`npm audit` covers packages, not Node itself)
 - Language/framework: TypeScript 7.0.2, React 19.3.1, Vite 8.3.4; CVE status: `npm audit` 2026-11-06: 0 findings
 - Routing: React Router 8.4.0; CVE status: `npm audit` 2026-11-06: 0 findings
@@ -201,6 +202,112 @@ This design deliberately uses the existing central store for opaque delegation/i
 - Prometheus label cardinality is bounded by the cluster's groups, brokers, connectors and backups.
 - The sections are read concurrently under the metrics timeout; a cluster without Connect or backup storage reports `notConfigured` and has no `section_up` line for that section. A partly unknown group lag is shown as a lower bound on the tab and left out of the CSV and Prometheus.
 - Quorum and leaders follow the [quorum-and-leader-metrics recipe](./discovery/quorum-and-leader-metrics.md#recipe): `kmsg.DescribeQuorumRequest` for `__cluster_metadata`/0 (no kadm helper), each replica's lag = leader LEO − its LEO; leaders, replicas and non-preferred leaders per broker from the partition metadata already read.
+
+## Go console (Kafka3O-UI, M26–M32)
+- **Status:** planned (2026-12-25). Replaces the React UI above page by page, and the secured front (`Kafka3O-Gateway/deploy/kubernetes/secured-test/front`) at once. Implements F73.
+- **User decisions (2026-12-25):** the console must build in a pipeline that accepts only Go; templ for the pages; secured (Console) mode only; the server lives in Kafka3O-UI and calls the Console like the browser does; pages are replaced one at a time; Presenter, Decorator, Strategy and Post/Redirect/Get are adopted; the target is a real production environment, so security decides every trade-off.
+
+### Stack
+- Runtime: Go 1.27.5 (released 2026-12-08: security fixes in `net/http`, `mime/multipart`, `encoding/json`), `CGO_ENABLED=0`, `-trimpath`; module `github.com/misterkafkagod/Kafka3O-UI`, binary `kafka3o-ui`. The Console and Gateway move from 1.27.4 to 1.27.5 in M26 for the same fixes. CVE status: not scanned yet (first `govulncheck` in P134).
+- Pages: templ v0.3.1118 (2026-11-12) — components compile to Go functions with contextual auto-escaping; runtime `github.com/a-h/templ` is the only production dependency outside the standard library. The generator runs as `go run github.com/a-h/templ/cmd/templ@v0.3.1118 generate`; generated `*_templ.go` files are committed so `go build` alone builds the console. CVE status: not scanned yet.
+- Partial updates: htmx 2.0.11 (npm `latest`, supported indefinitely) as one vendored, minified file in `web/static/`, its SHA-256 pinned by a test; configured through `<meta name="htmx-config">` with `allowEval: false`, `allowScriptTags: false`, `includeIndicatorStyles: false`, `selfRequestsOnly: true`, `historyCacheSize: 0` (no page with Kafka data is kept in `localStorage`). Pages work without it (F73-B2). The exact behavior under the F73-AC3 CSP is confirmed by discovery `htmx-strict-csp` in P134. CVE status: not checked yet.
+- HTML parsing in tests: `golang.org/x/net/html` (tests only), version pinned in P134.
+- Browser tests: chromedp v0.25.0 with build tag `browser` only; never linked into the binary and not part of the pipeline (it needs Chrome).
+- Standard library for everything else: `net/http` (ServeMux patterns, `http.CrossOriginProtection`), `crypto/tls`, `log/slog`, `embed`.
+- Container image: `golang:1.27.5` (build), `gcr.io/distroless/static-debian12:nonroot` (runtime), read-only root filesystem; scanned with Trivy before every production deployment.
+- New dependencies need the user's approval and a `govulncheck` result in this section.
+- Rejected: htmx 4.0.2 — still the npm `next` tag until early 2027 and changes long-standing defaults (error responses swapped into the page); revisit when it becomes `latest`.
+- Rejected: go-app, Vecty, Vugu (WebAssembly) — multi-megabyte downloads, accessibility by hand, and the code would run in the browser instead of behind the Console.
+- Rejected: `html/template` alone — no compile-time checks of component inputs.
+- Rejected: gin, echo, fiber — the standard mux is enough and adds no dependencies.
+- Rejected: `gorilla/csrf` — the Console already issues the CSRF token; the server checks that token and the request origin instead of adding a second token.
+- Rejected: keeping the shared-token mode — the server would hold full-access Gateway tokens with no users, roles or audit.
+
+### Code principles (MANDATORY)
+#### SOLID — obligatory in all code
+The existing conventions above (one action per file, Go naming, injection, composition root) apply unchanged; these make them concrete for the console.
+- **S — Single Responsibility (OBLIGATORY, enforced strictly, checked first in every plan and review):** a handler only reads the request and calls one use case; a use case only orchestrates repository operations; a presenter only maps results to a view model; a templ component only renders a view model; a repository operation only calls one Console route and maps its JSON; a middleware handles one concern. A file that does two of these is split before it is merged.
+- **O — Open/Closed:** a new value format, export or page is a new implementation registered in the composition root; existing strategies, middleware and repositories are not edited to add one.
+- **L — Liskov Substitution:** every fake repository used in tests honors the same contract as the Console adapter, including its errors (`ErrUnauthorized`, `ErrForbidden`, `ErrUncertain`, problem codes).
+- **I — Interface Segregation:** consumers depend on single-operation interfaces (`ListTopics`, `CreateTopic`), never on a whole repository they do not fully use.
+- **D — Dependency Inversion:** handlers, use cases and presenters import only `internal/repository` interfaces and view-model types; only the composition root imports `internal/console`.
+
+#### Repository pattern — obligatory
+- Every Console call goes through a repository. There is one repository interface per aggregate in `internal/repository`: `ClusterRepository`, `TopicRepository`, `MessageRepository`, `ConsumerGroupRepository`, `ConfigurationRepository`, `PartitionRepository`, `ConnectorRepository`, `BackupRepository`, `MetricsRepository`, `SessionRepository`, `AccountRepository`, `AccessRepository`, `AuditRepository`, `EmergencyRepository`.
+- Each aggregate interface is composed of single-operation interfaces (for example `TopicRepository` = `ListTopics` + `GetTopic` + `CreateTopic` + `DeleteTopic`), so the one-method-per-file rule and Interface Segregation both hold.
+- The only implementation is the Console adapter in `internal/console`; nothing outside it builds a Console URL, sets a Console header or decodes Console JSON.
+- Every operation takes the caller's `session.Credentials` (the two Console cookies) as an explicit argument; credentials are never stored beyond the request, put in a context value, or logged.
+
+### Additional design patterns
+- **Presenter (view models):** `internal/present/present_<page>.go` turns repository results into the view-model types in `internal/view/`. templ components receive only view models, so they hold no logic and are tested with plain values. All formatting (exact decimal offsets, times, lag, sizes, statuses as text) happens in presenters and is unit-tested.
+- **Decorator (middleware):** `internal/middleware/`, one concern each, wrapped in this fixed order in the composition root: recover panic → request ID → request log → security headers → cross-origin protection (`http.CrossOriginProtection` with the configured console origins) → CSRF token → request timeout → session → handler. The order is covered by a test.
+- **Strategy:** `internal/format/`: `ValueFormat` (text, JSON, Base64; F5/F69) picked by the user's Format choice, and `MetricsExport` (CSV, JSON; F53) picked by the download. Each strategy is its own file and test.
+- **Post/Redirect/Get:** every change is a `POST` handler that validates input, calls exactly one repository change and answers `303 See Other`. The outcome (success, refusal with its message, or "may have been applied") goes into a single-use flash entry held in memory: random 128-bit ID, bound to a SHA-256 of the session cookie, expiring after 60 seconds, holding no credentials. The result page reads and deletes it. After a restart, or once read, the page says "This result is no longer available; check the current state." Input the server rejects before calling the Console re-renders the form with 422 and sends nothing.
+
+### Security design
+1. **Trust boundary.** The Go server is not an authority: the Console and the Gateways decide and enforce every permission, Production rule, emergency mode and audit record. The server holds no secrets, keeps no database, and only reaches the configured Console origin.
+2. **Credentials.** The server reads `__Host-kafka3o_session` and `__Host-kafka3o_csrf` from the browser request and sends them only to the Console. It relays the Console's `Set-Cookie` headers unchanged on sign-in, sign-out and marker routes, and never mints or edits Console cookies.
+3. **CSRF and origin.** A `POST` must pass `http.CrossOriginProtection` (`Sec-Fetch-Site`, with an `Origin` fallback) and carry a hidden `csrf` field equal, in constant time, to the CSRF cookie. Only then does the server forward it with `X-Kafka3O-CSRF` and the Console's `Origin`, the same request the React UI sends. The server must never turn a request the browser could not prove into one the Console trusts (no confused deputy).
+4. **Console API relay.** Until the cutover, `/api/*` is relayed with today's front rules (configured origins only, `Origin` rewritten) because React pages call it. The relay is removed with the React build in M32, so afterwards the browser reaches the Console only through server routes.
+5. **Cognito.** Sign-in and emergency re-authentication run as top-level navigations handled by the server, which calls the Console's marker, start and callback routes in order within one request and relays their cookies. This replaces the React UI's Web Locks serialization; concurrent tabs must fail closed. Proven live by discovery `go-console-cognito-flow` before any Cognito page is ported.
+6. **Output.** Only templ's contextual escaping renders data. `templ.Raw`, `templ.SafeURL`, `templ.SafeCSS` and `templ.SafeScript` on non-constant values, inline `<script>`, `on*=` attributes and `style=` attributes are banned; a test parses every rendered page fixture and fails on them. Links are built only by `internal/route` from validated IDs with `url.PathEscape`.
+7. **Input.** Route IDs are validated against Kafka and Console name rules before use. Forms are read with `http.MaxBytesReader` (64 KiB; 1 MiB for produce, the Gateway's `gatewayauth.MaxBodyBytes`) and `ParseForm`; no multipart. Return paths accept only same-origin absolute paths (F73-AC5).
+8. **Transport.** Listen with TLS from certificate and key files (TLS 1.2 minimum; Go's default suites), or plain HTTP only on a loopback address. Server timeouts are ReadHeader 5 s, Read 30 s, Write 30 s and Idle 60 s; `MaxHeaderBytes` is 16 KiB. Console client: HTTPS verified against the configured CA only, no redirects followed, 8 s per request, responses capped at 8 MiB (the Console's `gatewayproxy.MaxResponseBytes`). No automatic retry of any change.
+9. **Logging.** `log/slog` JSON with request ID, method, route pattern, status and duration. Never logged: query strings, form values, bodies, cookies, headers, Cognito codes, or message data.
+10. **Supply chain.** `go.sum` committed; `-mod=readonly`; the toolchain pinned in `go.mod`; htmx pinned by SHA-256; `govulncheck` shows 0 called vulnerabilities before every merge; Trivy shows 0 critical or high findings before every production deployment.
+11. **Production readiness (M32).** An OWASP ZAP baseline scan against a staging deployment, a reviewed threat model, a documented deploy and rollback (previous image), and the user's sign-off before production.
+
+### Structure
+```
+Kafka3O-UI/
+├── go.mod                                  # module github.com/misterkafkagod/Kafka3O-UI, toolchain go1.27.5
+├── cmd/kafka3o-ui/main.go                  # composition root: config, adapters, middleware order, routes
+├── internal/
+│   ├── config/                             # config.go (DTO), load_config.go, validate_listen.go
+│   ├── session/                            # credentials.go (DTO), read_credentials.go
+│   ├── repository/                         # topic_repository.go (interfaces), list_topics.go (operation interface) …
+│   ├── domain/                             # cluster.go, topic.go, message.go … (DTOs)
+│   ├── console/                            # Console adapter: send_console_request.go, decode_problem.go,
+│   │                                       #   list_topics.go, create_topic.go … (one operation per file)
+│   ├── usecase/                            # show_topic.go, create_topic.go … (orchestration only)
+│   ├── present/                            # present_cluster_overview.go, present_topic.go …
+│   ├── view/                               # cluster_overview_view.go, topic_view.go … (view-model types)
+│   ├── format/                             # value_format.go, format_text.go, format_json.go, format_base64.go,
+│   │                                       #   metrics_export.go, export_csv.go, export_json.go
+│   ├── middleware/                         # recover_panic.go, request_id.go, request_log.go, security_headers.go,
+│   │                                       #   cross_origin.go, require_csrf.go, request_timeout.go, require_session.go
+│   ├── flash/                              # put_flash.go, take_flash.go (in-memory, single use, 60 s)
+│   ├── route/                              # topic_path.go, message_path.go … (safe link builders)
+│   ├── handler/                            # get_cluster_overview.go, get_topic.go, post_create_topic.go …
+│   ├── relay/                              # relay_console_api.go, serve_react_build.go (both removed in M32)
+│   └── server/                             # new_server.go, listen.go
+├── web/
+│   ├── components/                         # shell.templ, cluster_card.templ … + generated *_templ.go
+│   ├── pages/                              # cluster_overview.templ, topic.templ … + generated *_templ.go
+│   ├── static/                             # app.css, themes.css, htmx.min.js, fonts/atkinson-hyperlegible.woff2
+│   └── static.go                           # go:embed of static/
+├── test/browser/                           # chromedp tests, build tag `browser`
+├── deploy/Dockerfile
+├── src/, package.json, vite.config.ts …    # React UI, removed in M32
+└── spec/
+```
+Tests live next to the file they test (`*_test.go`); component tests render a templ component with a view model and parse the HTML.
+
+### Testing
+- **Unit (every presenter, strategy, middleware, use case, handler and Console operation, success and failure paths):** Go `testing` with go-cmp v0.7.0; handlers through `httptest` with hand-written fake repositories; Console operations against an `httptest.Server` that replays the Console's recorded responses and problem codes. Run: `go test ./...`
+- **Security tests (part of `go test ./...`):** headers on every registered route (F73-AC3); CSRF, `Sec-Fetch-Site` and `Origin` refusals with no Console call (F73-AC4); return-path cases (F73-AC5); hostile Kafka data rendered literally (F73-AC6); no inline script, handler or style in any rendered fixture; listen-address and TLS rules (F73-AC8); the middleware order; the htmx file's SHA-256.
+- **Generated code is current:** `go run github.com/a-h/templ/cmd/templ@v0.3.1118 generate && git diff --exit-code`
+- **Static checks:** `gofmt -l .` (empty), `go vet ./...`, `go run github.com/a-h/templ/cmd/templ@v0.3.1118 fmt -fail .`, `go run golang.org/x/vuln/cmd/govulncheck@v1.9.0 ./...`
+- **Pipeline (Go only):** the four groups above, then `CGO_ENABLED=0 go build -trimpath ./cmd/kafka3o-ui`
+- **Browser (opt-in, needs Chrome):** `go test -tags browser ./test/browser/...` against a local server and a fake Console. It covers JavaScript off and on, keyboard order, focus, and the 320, 768 and 1440 px layouts.
+- **Live:** each phase's demo on EKS-D at `http://localhost:5173` as the local admin, the Cognito admin and the Cognito viewer, recorded in the phase review. The F19 accessibility checks are measured as before.
+- **Until M32:** the React tests still run with `npm test` outside the pipeline for pages not yet ported.
+
+### Conventions
+- Go naming as in the Gateway: `create_topic.go` → interface `CreateTopic` with `Execute(ctx, credentials, input)`, struct `createTopic`, constructor `NewCreateTopic(deps)`.
+- templ: one component per file, named after it (`cluster_card.templ` → `templ ClusterCard(view view.ClusterCard)`); pages in `web/pages`, shared components in `web/components`.
+- Errors: Console problems map to typed errors in `internal/console`; presenters turn them into the React UI's existing messages (F73-AC7); unexpected errors become the generic 500 page with the request ID.
+- Formatting: `gofmt` and `templ fmt`; no linter beyond `go vet` unless the user approves one.
 
 ## CLI (Kafka3O-cli, M18–M22)
 - **Discontinued 2026-12-25:** the user stopped the CLI and it will be removed; nothing below is maintained.
