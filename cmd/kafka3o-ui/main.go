@@ -19,10 +19,14 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	// T135.1: one loopback listener and no routes yet; configuration (T135.2) and routes (T136.3) replace these.
-	listeners := []config.Listener{{Address: "127.0.0.1:5173"}}
+	settings, err := config.NewLoadConfig().Execute(os.Getenv)
+	if err != nil {
+		log.Error("console server not started: invalid configuration", "error", err.Error())
+		os.Exit(1)
+	}
+	// Routes arrive in T136.3.
 	var servers []*http.Server
-	for _, listener := range listeners {
+	for _, listener := range settings.Listeners {
 		built, err := server.NewServer(listener, http.NotFoundHandler())
 		if err != nil {
 			log.Error("console server not started", "error", err.Error())

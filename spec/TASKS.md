@@ -109,7 +109,7 @@ validation; any↔`[B]`. Mark by editing the Status line of the task.
 - **Other validation:** run the binary locally with a loopback listener, then send Ctrl+C: it exits 0 within 5 seconds and logs one JSON shutdown line.
 
 ## T135.2: Configuration and listen rules
-- **Status:** [ ] UNIMPLEMENTED
+- **Status:** [x] IMPLEMENTED
 - **Behaviors covered:** F73-B8, F73-AC8, F73-B10 (only the Console origin can be configured)
 - **Files to create:** `internal/config/load_config.go` (`config.go` comes from T135.1), `internal/config/validate_listen.go`, `internal/config/parse_public_origins.go`, `internal/config/parse_console_origin.go`, with tests next to each
 - **Files to alter:** —
