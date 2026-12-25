@@ -233,7 +233,8 @@ validation; any↔`[B]`. Mark by editing the Status line of the task.
 - **Other validation:** a review against TECH-SPEC "Decorator (middleware)".
 
 ## T135.6: Go-only pipeline definition
-- **Status:** [~] IN-PROGRESS
+- **Status:** [x] IMPLEMENTED
+- **Validated 2026-12-25:** a clean clone on Windows with only Go 1.26.12 and Git on `PATH` (no Node) passed every README command in order: gofmt, vet, templ fmt, templ generate with no diff, `go test ./...` (9 packages), govulncheck (no vulnerabilities), build. The README lists `gofmt -l cmd internal web` and `templ fmt -fail web` rather than `.`, so the separate probe modules under `spec/discovery/` are not part of the console's pipeline.
 - **Behaviors covered:** M26 goal (a Go-only pipeline builds the server); prepares F73-B11
 - **Files to create:** `.gitattributes` (added 2026-12-25: Go, templ and console static files stay LF in every checkout, so `gofmt -l` and the static-file hashes agree on Windows)
 - **Files to alter:** `README.md` (section "Go pipeline": the exact TECH-SPEC commands in order)
