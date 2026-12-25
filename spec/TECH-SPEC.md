@@ -12,7 +12,7 @@ Covers both repositories: **Kafka3O-Gateway** (one per Kafka cluster) and **Kafk
 - HTTP: Huma v2.39.1 on the stdlib `net/http` mux — typed handlers, OpenAPI 3.1 generated from code, RFC 9457 problem errors; CVE status: `govulncheck` v1.9.0 2026-10-20: 0 affecting
 - Module path: `github.com/misterkafkagod/Kafka3O-Gateway`
 - Config: koanf v2.3.8 with providers/file v1.2.1, providers/env/v2 v2.0.2, parsers/yaml v1.1.1 (YAML file + `KAFKA3O_*` env overrides, `__` separates nested keys; secrets only from env) — v2.4.1 released 2026-10-18, not adopted yet; CVE status: `govulncheck` v1.9.0 2026-10-20: 0 affecting
-- Container images: `golang:1.27.4` (build), `gcr.io/distroless/static-debian12:nonroot` (runtime), `apache/kafka:4.3.1` (dev/test); CVE status: the current gateway image was built on EKS-D with Kaniko and scanned with Trivy 0.75.0 on 2026-11-05: 0 critical/high in the Debian packages and Go binary. Lower/unknown severities were not included. The image was not pushed or started as a container. The `golang` and `apache/kafka` images have not been scanned (build/dev only).
+- Container images: `golang:1.26.12` from M26, `golang:1.27.4` before (build), `gcr.io/distroless/static-debian12:nonroot` (runtime), `apache/kafka:4.3.1` (dev/test); CVE status: the current gateway image was built on EKS-D with Kaniko and scanned with Trivy 0.75.0 on 2026-11-05: 0 critical/high in the Debian packages and Go binary. Lower/unknown severities were not included. The image was not pushed or started as a container. The `golang` and `apache/kafka` images have not been scanned (build/dev only).
 - Logging: stdlib `log/slog` (JSON)
 - Planned Console persistence: `modernc.org/sqlite` v1.61.1 (pure Go, SQLite 3.54.1; `modernc.org/libc` v1.79.0) — single-instance durable store on a dedicated local filesystem. `CGO_ENABLED=0 go run golang.org/x/vuln/cmd/govulncheck@v1.9.0 -test -tags integration ./...` on 2026-11-06: 0 called vulnerabilities and 1 uncalled module-level advisory; the eventual Console container image has not been built or scanned.
 - Console process locking: `golang.org/x/sys` v0.49.0 (previously transitive) — operating-system file locks prevent concurrent Console owners of the same canonical store. A focused `govulncheck -test` reported 0 called vulnerabilities and 1 uncalled module-level advisory; the eventual deployed volume has not been tested for lock support.
@@ -208,13 +208,13 @@ This design deliberately uses the existing central store for opaque delegation/i
 - **User decisions (2026-12-25):** the console must build in a pipeline that accepts only Go; templ for the pages; secured (Console) mode only; the server lives in Kafka3O-UI and calls the Console like the browser does; pages are replaced one at a time; Presenter, Decorator, Strategy and Post/Redirect/Get are adopted; the target is a real production environment, so security decides every trade-off.
 
 ### Stack
-- Runtime: Go 1.27.5 (released 2026-12-08: security fixes in `net/http`, `mime/multipart`, `encoding/json`), `CGO_ENABLED=0`, `-trimpath`; module `github.com/misterkafkagod/Kafka3O-UI`, binary `kafka3o-ui`. The Console and Gateway move from 1.27.4 to 1.27.5 in M26 for the same fixes. CVE status: not scanned yet (first `govulncheck` in P134).
+- Runtime: Go 1.26.12 (released 2026-12-08: the same `net/http`, `mime` and `mime/multipart` security fixes as 1.27.5), because the user's pipeline is limited to Go 1.26; `CGO_ENABLED=0`, `-trimpath`; module `github.com/misterkafkagod/Kafka3O-UI`, binary `kafka3o-ui`. The Console and Gateway move from 1.27.4 to 1.26.12 in M26: on 2026-12-25 a scratch copy of the Gateway with `go 1.26.12` built, vetted and passed the same tests as on 1.27.4 with no other module change (3 tests fail on Windows on both versions: file modes and a shell script). **Support deadline:** Go 1.26 stops receiving security fixes when Go 1.28 is released (expected February 2027); before then the pipeline must accept 1.27 or the project accepts an unsupported toolchain. CVE status: not scanned yet for the console (first `govulncheck` in P134).
 - Pages: templ v0.3.1118 (2026-11-12) — components compile to Go functions with contextual auto-escaping; runtime `github.com/a-h/templ` is the only production dependency outside the standard library. The generator runs as `go run github.com/a-h/templ/cmd/templ@v0.3.1118 generate`; generated `*_templ.go` files are committed so `go build` alone builds the console. CVE status: not scanned yet.
 - Partial updates: htmx 2.0.11 (npm `latest`, supported indefinitely) as one vendored, minified file in `web/static/`, its SHA-256 pinned by a test; configured through `<meta name="htmx-config">` with `allowEval: false`, `allowScriptTags: false`, `includeIndicatorStyles: false`, `selfRequestsOnly: true`, `historyCacheSize: 0` (no page with Kafka data is kept in `localStorage`). Pages work without it (F73-B2). The exact behavior under the F73-AC3 CSP is confirmed by discovery `htmx-strict-csp` in P134. CVE status: not checked yet.
 - HTML parsing in tests: `golang.org/x/net/html` (tests only), version pinned in P134.
 - Browser tests: chromedp v0.25.0 with build tag `browser` only; never linked into the binary and not part of the pipeline (it needs Chrome).
 - Standard library for everything else: `net/http` (ServeMux patterns, `http.CrossOriginProtection`), `crypto/tls`, `log/slog`, `embed`.
-- Container image: `golang:1.27.5` (build), `gcr.io/distroless/static-debian12:nonroot` (runtime), read-only root filesystem; scanned with Trivy before every production deployment.
+- Container image: `golang:1.26.12` (build), `gcr.io/distroless/static-debian12:nonroot` (runtime), read-only root filesystem; scanned with Trivy before every production deployment.
 - New dependencies need the user's approval and a `govulncheck` result in this section.
 - Rejected: htmx 4.0.2 — still the npm `next` tag until early 2027 and changes long-standing defaults (error responses swapped into the page); revisit when it becomes `latest`.
 - Rejected: go-app, Vecty, Vugu (WebAssembly) — multi-megabyte downloads, accessibility by hand, and the code would run in the browser instead of behind the Console.
@@ -260,7 +260,7 @@ The existing conventions above (one action per file, Go naming, injection, compo
 ### Structure
 ```
 Kafka3O-UI/
-├── go.mod                                  # module github.com/misterkafkagod/Kafka3O-UI, toolchain go1.27.5
+├── go.mod                                  # module github.com/misterkafkagod/Kafka3O-UI, go 1.26.12
 ├── cmd/kafka3o-ui/main.go                  # composition root: config, adapters, middleware order, routes
 ├── internal/
 │   ├── config/                             # config.go (DTO), load_config.go, validate_listen.go
