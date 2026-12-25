@@ -271,7 +271,8 @@ validation; any↔`[B]`. Mark by editing the Status line of the task.
 - **Other validation:** in T138, React sign-in, sign-out and a Kafka write go through the relay on EKS-D.
 
 ## T136.2: Serving the React build
-- **Status:** [C] CODED
+- **Status:** [x] IMPLEMENTED
+- **Validated 2026-12-25:** the secured React build (`VITE_KAFKA3O_CONSOLE_SECURED=true npm run build`, outside the pipeline) served by `kafka3o-ui` against a local fake Console (TLS, every `/api` call 401) and loaded in headless Edge 159 through the DevTools protocol: all 17 routes (the 16 router paths and `/auth/cognito/callback`) rendered the React "Sign in" page with **0 CSP violations** under the F73-AC3 policy; the only log entries were the expected 401s. Negative control: a probe page with an inline style and an inline script produced 2 CSP violations and was then removed, so the check detects violations. The isRegularFile helper has its own file.
 - **Behaviors covered:** F73-B1, F73-AC1 (unported routes), F73-AC3 (headers on React pages)
 - **Files to create:** `internal/relay/serve_react_build.go` and its test
 - **Files to alter:** —
