@@ -233,9 +233,9 @@ validation; any↔`[B]`. Mark by editing the Status line of the task.
 - **Other validation:** a review against TECH-SPEC "Decorator (middleware)".
 
 ## T135.6: Go-only pipeline definition
-- **Status:** [ ] UNIMPLEMENTED
+- **Status:** [~] IN-PROGRESS
 - **Behaviors covered:** M26 goal (a Go-only pipeline builds the server); prepares F73-B11
-- **Files to create:** —
+- **Files to create:** `.gitattributes` (added 2026-12-25: Go, templ and console static files stay LF in every checkout, so `gofmt -l` and the static-file hashes agree on Windows)
 - **Files to alter:** `README.md` (section "Go pipeline": the exact TECH-SPEC commands in order)
 - **Methods/interfaces to define:** none
 - **Patterns applied:** none

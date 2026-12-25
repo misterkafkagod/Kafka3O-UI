@@ -1,0 +1,9 @@
+# The Go console's sources and static files stay LF in every checkout, so `gofmt -l` passes on Windows and the
+# embedded static files hash the same everywhere.
+*.go       text eol=lf
+*.templ    text eol=lf
+go.mod     text eol=lf
+go.sum     text eol=lf
+web/static/*.css text eol=lf
+web/static/*.js  text eol=lf
+*.woff2    binary

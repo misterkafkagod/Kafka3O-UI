@@ -125,6 +125,37 @@ VITE_KAFKA3O_CONSOLE_SECURED=true npm run build   # bundle for the secured Conso
 Stack: React 19, React Router, TanStack Query, Vite and TypeScript. Tests sit next to the file they test
 (`*.test.ts(x)`).
 
+## Go console and pipeline
+
+The console is being rebuilt in Go with [templ](https://templ.guide) (F73, milestones M26–M32). The Go server
+`kafka3o-ui` already serves the React build and relays the Console API. Pages are ported to Go one at a time.
+
+The delivery pipeline uses Go 1.26.12 only. Run these commands in order from a clean checkout; every one must
+pass. Node is not needed.
+
+```bash
+test -z "$(gofmt -l cmd internal web)"                              # formatting
+go vet ./...
+go run github.com/a-h/templ/cmd/templ@v0.3.1118 fmt -fail web       # templ formatting
+go run github.com/a-h/templ/cmd/templ@v0.3.1118 generate && git diff --exit-code   # generated code is committed and current
+go test ./...
+go run golang.org/x/vuln/cmd/govulncheck@v1.9.0 ./...               # 0 called vulnerabilities
+CGO_ENABLED=0 go build -trimpath -o kafka3o-ui ./cmd/kafka3o-ui
+```
+
+Until M32 the React build (`npm run build`) is made outside the pipeline, and `KAFKA3O_UI_REACT_DIR` points the
+server at it. It is not part of the Go pipeline.
+
+The server's settings are environment variables. They hold addresses, origins and file paths, never secrets:
+
+| Variable | Meaning |
+|---|---|
+| `KAFKA3O_UI_LISTEN` | Plain HTTP address, loopback only (default `127.0.0.1:5173`) |
+| `KAFKA3O_UI_TLS_LISTEN`, `KAFKA3O_UI_TLS_CERT_FILE`, `KAFKA3O_UI_TLS_KEY_FILE` | Optional TLS listener, for any non-loopback address |
+| `KAFKA3O_UI_CONSOLE_ORIGIN`, `KAFKA3O_UI_CONSOLE_CA_FILE` | The Console's HTTPS origin and the only CA trusted for it |
+| `KAFKA3O_UI_PUBLIC_ORIGINS` | Extra HTTPS origins served by a reverse proxy (comma-separated) |
+| `KAFKA3O_UI_REACT_DIR` | The React build served for pages not yet ported (until M32) |
+
 ## Specs
 
 The specs cover the whole solution: UI, Gateway, Console and CLI.
