@@ -253,7 +253,8 @@ validation; any↔`[B]`. Mark by editing the Status line of the task.
 ## P136 · React build and Console API relay behind the Go server (Kafka3O-UI)
 
 ## T136.1: Console API relay
-- **Status:** [ ] UNIMPLEMENTED
+- **Status:** [x] IMPLEMENTED
+- **Note:** 2026-12-25 — the relay also drops `Authorization`, which the front passed on, so no Gateway token can travel (T136.3.2). The live check (React sign-in, sign-out and a Kafka write through the relay) runs in T138.3.
 - **Behaviors covered:** F73-B1 (React pages keep calling `/api`), F73-B8, F73-B10, TECH-SPEC security design item 4
 - **Files to create:** `internal/relay/relay_console_api.go` and its test
 - **Files to alter:** —
