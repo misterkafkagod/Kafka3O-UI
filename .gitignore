@@ -3,3 +3,5 @@ dist/
 coverage/
 *.log
 .DS_Store
+/kafka3o-ui
+/kafka3o-ui.exe
