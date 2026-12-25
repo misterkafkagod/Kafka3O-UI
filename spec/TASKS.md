@@ -314,7 +314,9 @@ validation; any↔`[B]`. Mark by editing the Status line of the task.
 ## P137 · Discovery: htmx under the strict CSP (Kafka3O-UI)
 
 ## T137.1: Discovery `htmx-strict-csp`
-- **Status:** [ ] UNIMPLEMENTED
+- **Status:** [x] IMPLEMENTED
+- **Validated 2026-12-25:** T137.1.1 — tarball integrity equals the registry's, file SHA-256 `d6fdc75f…f717` pinned, the test fails with one byte appended; OSV and GitHub Advisory Database list 0 advisories. T137.1.2 — `go test -tags browser ./test/browser/...` passes in Edge 159 (Chrome is not installed; chromedp v0.25.0 falls back to Edge): all features work with 0 violations; the default-config control reports `style-src-elem` and `script-src-elem`; a `historyCacheSize` mutation fails the test. Firefox 157 (Playwright build), by hand: same results. Pipeline green; `go version -m` shows no chromedp in the binary. Findings in [the discovery](./discovery/htmx-strict-csp.md); TECH-SPEC corrected: the history cache is in `sessionStorage`, not `localStorage`.
+- **Files beyond the list:** `test/browser/probe_server_test.go` and `test/browser/browser_tab_test.go` (the probe and browser fixtures, one responsibility each), and `go.mod`/`go.sum` (chromedp v0.25.0, cdproto v0.162.7, test-only).
 - **Behaviors covered:** prepares F73-B2 and F73-AC3 for M27
 - **Files to create:** `spec/discovery/htmx-strict-csp.md`, `web/static/htmx.min.js` (htmx 2.0.11, from the npm registry tarball, with its SHA-256 recorded), `web/htmx_checksum_test.go` (outside `static/`, so it is not embedded), `test/browser/htmx_csp_test.go` (build tag `browser`)
 - **Files to alter:** `spec/TECH-SPEC.md` (htmx CVE status and configuration, per the findings)
