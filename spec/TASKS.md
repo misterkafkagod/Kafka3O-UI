@@ -46,7 +46,7 @@ validation; any↔`[B]`. Mark by editing the Status line of the task.
 - **Other validation:** with the variable `GOTOOLCHAIN=go1.27.4`, `deploy.sh` exits non-zero before building and has not contacted the node; with `go1.26.12` it builds.
 
 ## T134.2: Fix the called module vulnerabilities
-- **Status:** [ ] UNIMPLEMENTED
+- **Status:** [x] IMPLEMENTED (Kafka3O-Gateway f251414)
 - **Behaviors covered:** M26 goal (0 called vulnerabilities); TECH-SPEC security design item 10
 - **Files to create:** —
 - **Files to alter:** Kafka3O-Gateway `go.mod`, `go.sum`; `Kafka3O-UI/spec/TECH-SPEC.md` (Gateway stack CVE status lines)
