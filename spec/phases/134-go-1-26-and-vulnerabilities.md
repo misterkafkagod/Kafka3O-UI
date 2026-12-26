@@ -11,3 +11,4 @@
 T134.1–T134.3 in [TASKS.md](../TASKS.md); their status is kept there.
 
 ## Review
+- **2026-12-26:** Deployed to eksd-01 on Go 1.26.12; pod healthy, unauthenticated checks pass (details in TASKS.md T134.3). The signed-in demo is not run yet.

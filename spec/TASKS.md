@@ -67,7 +67,10 @@ validation; any↔`[B]`. Mark by editing the Status line of the task.
 
 ## T134.3: Updated Console and Gateway live on EKS-D
 - **Status:** [B] BLOCKED
-- **Blocked by:** 2026-12-25 — (1) `deploy.sh` needs SSH to `john@192.168.1.109`, and this PC has no verified host key for it (`Host key verification failed`); the user must confirm the node's SSH host-key fingerprint before it is trusted. (2) The live demo needs the local `admin` password and the Cognito test users' passwords, which are not stored anywhere; the user enters them in the browser or supplies them outside the chat.
+- **Blocked by:** only the signed-in demo: the user signs in with the local admin and the Cognito test users in the browser; passwords are not stored or sent in chat.
+- **Deployed 2026-12-26 00:24 UTC:** binaries `/var/lib/kafka3o-secured-0adff67d6b0a`, Console and Gateway report `go1.26.12` (go-jose v4.1.9); 4/4 containers ready, Cognito sign-in available. Through the port-forward: `/` 200, `/api/session` 401, unknown Host 421. The SSH host key was verified by comparing the key read through the Kubernetes API with the one offered over the network (ED25519 `SHA256:mLuHu+r8wh1bQXBsSPH2XO/8WTkEZ1E26sCjNbFTSvA`).
+- **Backups on the node:** database `/var/lib/kafka3o-console/backups/pre-t134-20261226T0023*/console.sqlite` (integrity ok); previous secured Deployment and ConfigMaps in `~/kafka3o-rollback/secured-pre-t134-*` (restore with `kubectl replace -f <folder>`).
+- **Found in `deploy.sh` / `rollback.sh` (not fixed; to confirm with the user):** `deploy.sh` does not back up the database, although this task says so; from a Windows checkout with CRLF it would ship a `prepare-service-pki.sh` that cannot run, and without a real `python3` it can empty the rollback file (this deploy used an LF clone and a real Python); `rollback.sh` restores shared-token mode, not the previous secured deployment.
 - **Behaviors covered:** M26 goal (deployed); regression of F27, F29, F72 on the new build
 - **Files to create:** —
 - **Files to alter:** `Kafka3O-UI/spec/phases/134-go-1-26-and-vulnerabilities.md` (review)
@@ -340,8 +343,8 @@ validation; any↔`[B]`. Mark by editing the Status line of the task.
 ## P138 · Go server live on EKS-D in place of the front, and the Cognito discovery (Kafka3O-Gateway deploy + Kafka3O-UI)
 
 ## T138.1: TLS certificate for the pod listener
-- **Status:** [B] BLOCKED
-- **Blocked by:** the live run on eksd-01, which needs SSH to the node with a verified host key (same blocker as T134.3). The script must run on the node so the UI CA key stays there; kubectl from the workstation works but would put the CA key on the workstation, so it was not used.
+- **Status:** [x] IMPLEMENTED (Kafka3O-Gateway ee90be9)
+- **Validated live 2026-12-26 on eksd-01:** the first run created `kafka3o-ui-tls`, the second changed nothing (same `resourceVersion`); SANs are the four Service names and `kafka3o.duckdns.org`; `serverAuth` only, `CA:FALSE`, 365 days (until 2027-12-26); the CA key is only in `~/kafka3o-ui-ca` (0700/0600) on the node.
 - **Done so far (2026-12-25):** `prepare-ui-tls.sh` and the README / NEW-ENVIRONMENT changes, pushed in Kafka3O-Gateway `ee90be9`. Checked against a stand-in kubectl that stores Secrets as files: the first run creates `kafka3o-ui-tls` (`kubernetes.io/tls`; `tls.crt`, `tls.key`, `ca.crt`), and the second prints "already exists; nothing changed" with the same resourceVersion and certificate. `openssl x509 -text`: ECDSA P-256, `TLS Web Server Authentication` only, `CA:FALSE`, 365 days, SANs = the four `kafka3o-ui` Service names plus each `kafka3o-front-public` host, lowercased. The CA key is not in the Secret. A non-`https://host[:port]` origin, or a CA folder holding only part of a CA, stops the script with nothing created. `kafka3o-ui` served the issued pair: `openssl s_client -verify_hostname` gives 0 (ok) for the public name and the Service name, and a hostname mismatch for any other name; HSTS is sent over TLS. Left for the live run: the Other validation on the real Secret (two runs, same `resourceVersion`).
 - **Behaviors covered:** F73-B8 (TLS on the pod IP; user decision 2026-12-25)
 - **Files to create:** Kafka3O-Gateway `deploy/kubernetes/secured-test/prepare-ui-tls.sh`
@@ -358,7 +361,7 @@ validation; any↔`[B]`. Mark by editing the Status line of the task.
 
 ## T138.2: Deployment uses `kafka3o-ui`
 - **Status:** [B] BLOCKED
-- **Blocked by:** T134.3 (SSH to eksd-01 with a verified host key, then the Go 1.26.12 deployment) and T138.1 (the Secret, made on the node).
+- **Blocked by:** T134.3 (signed-in demo), and the user changing the nginx reverse proxy to verified HTTPS at the same time, because the NodePort stops accepting plain HTTP.
 - **Behaviors covered:** F73-B1, F73-B3, F73-B8, F73-B10 live
 - **Files to create:** Kafka3O-UI `deploy/Dockerfile` (`golang:1.26.12` build, `gcr.io/distroless/static-debian12:nonroot` runtime, read-only root filesystem, non-root)
 - **Files to alter:** Kafka3O-Gateway `deploy/kubernetes/secured-test/deployment.yaml`, `service.yaml`, `deploy.sh`, `README.md`, `NEW-ENVIRONMENT.md`:
