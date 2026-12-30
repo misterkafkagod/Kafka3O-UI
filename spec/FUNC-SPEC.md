@@ -632,9 +632,11 @@ Each consumer group's state, member count and lag on the Metrics tab, in the JSO
 
 **Behaviors**
 - **F57-B1** User opens the Metrics tab → a Consumer groups section shows group counts by state and, per group, its state, members, total lag and largest partition lag, the largest total lag first; a group whose lag is partly unknown says so
+- **F57-B2** A monitoring system scrapes the Gateway → it also receives each partition's end offset and, per consumer group and partition, the committed offset and lag; an operator can turn these per-partition metrics off
 
 **Acceptance criteria**
 - **F57-AC1** (B1) The section, the downloads and Prometheus (`kafka3o_consumer_group_lag`, `kafka3o_consumer_group_max_partition_lag`, `kafka3o_consumer_groups{state}`) show the same values; unknown lag is never written as 0; a failed group read shows "Unavailable" with the reason and `kafka3o_metrics_section_up{section="consumerGroups"} 0`
+- **F57-AC2** (B2) Prometheus carries `kafka3o_topic_partition_end_offset{topic,partition}`, `kafka3o_consumer_group_partition_lag{group,topic,partition}` and `kafka3o_consumer_group_partition_committed_offset{group,topic,partition}`; a partition whose lag is unknown has no lag value but `kafka3o_consumer_group_partition_lag_unknown{...,reason="out_of_range|no_commit|unavailable"} 1`; they are on by default, absent with `metrics.partitions: false`, and never change the JSON the UI reads
 
 **External dependencies:** the existing consumer group snapshot (F10/F52).
 
